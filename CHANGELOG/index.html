@@ -1,0 +1,3741 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI Governance and Edge Infrastructure Platform">
+      
+      
+      
+        <link rel="canonical" href="https://rajveer100704.github.io/AgentOS/CHANGELOG/">
+      
+      
+        <link rel="prev" href="../ABOUT/">
+      
+      
+        <link rel="next" href="../ROADMAP/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Changelog - AgentOS</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="AgentOS" class="md-header__button md-logo" aria-label="AgentOS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AgentOS
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Changelog
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rajveer100704/AgentOS" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajveer100704/AgentOS
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../GETTING_STARTED/" class="md-tabs__link">
+          
+  
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ARCHITECTURE/" class="md-tabs__link">
+          
+  
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../API_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../security/" class="md-tabs__link">
+          
+  
+  
+  Security & Governance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../DEPLOYMENT/" class="md-tabs__link">
+          
+  
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../BENCHMARKS/" class="md-tabs__link">
+          
+  
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../ABOUT/" class="md-tabs__link">
+          
+  
+  
+  Project Info
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AgentOS" class="md-nav__button md-logo" aria-label="AgentOS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AgentOS
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rajveer100704/AgentOS" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajveer100704/AgentOS
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GETTING_STARTED/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PR_WRITER/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PR Writer Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TROUBLESHOOTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SEQUENCE_FLOW/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequence Flows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPENDENCY_MAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency Map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREAT_MODEL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WASM_PLUGIN_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Policy Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SYSTEM_LIMITATIONS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture Decisions (ADRs)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-001_HTTP3_via_quic-go/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-001: HTTP/3 via quic-go
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-002_In-process_TraceStore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-002: In-Process Trace Store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-003_Fail-Closed_Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003: Fail-Closed Governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-004_Task-Scoped_Credentials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-004: Task-Scoped Credentials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-005_WASM_Policy_Runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-005: WASM Policy Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-006_Evidence_Chain_Storage_Model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-006: Evidence Chain Storage Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WEBHOOKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FEATURES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Governance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security & Governance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/DEPLOYMENT_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/OWASP_AGENTIC_MAPPING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/SAVED_INCIDENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved Incident Response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/SECURITY_QUESTIONNAIRE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Questionnaire
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy/REVERSE_PROXY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reverse Proxy Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_CHECKLIST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OPERATIONS_RUNBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations Runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../RELEASE_KIT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BENCHMARKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PERFORMANCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Info
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project Info
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ABOUT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#080-2026-06-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.8.0] - 2026-06-03
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.8.0] - 2026-06-03">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#070-2026-04-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.7.0] - 2026-04-22
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.7.0] - 2026-04-22">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#060-2026-04-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.6.0] - 2026-04-12
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.6.0] - 2026-04-12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-runtime-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Runtime integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed-error-handling-and-consistency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed — Error handling and consistency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#improved-test-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Improved — Test coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contributors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contributors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-04-07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.5.0] - 2026-04-07
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.5.0] - 2026-04-07">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-agent-execution-governance-phase-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Agent execution governance (Phase 6)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-task-scoped-credentials-phase-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Task-scoped credentials (Phase 7)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-evidence-policy-packs-benchmarks-and-demo-phase-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Evidence, policy packs, benchmarks, and demo (Phase 8)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-governed-coding-agent-starter-kit-phase-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Governed Coding Agent Starter Kit (Phase 9)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-adoption-sprint-phase-10-in-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Adoption sprint (Phase 10, in progress)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-enterprise-grade-all-12-uplift-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Enterprise grade (all 12 uplift items)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-gateway-layer-phase-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Gateway layer (Phase 5)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-03-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.4.0] - 2026-03-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.4.0] - 2026-03-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-phase-4-advanced-governance-marketplace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Phase 4: Advanced Governance &amp; Marketplace
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Added — Phase 4: Advanced Governance &amp; Marketplace">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#enterprise-rbac-4a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enterprise RBAC (4A)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audit-logging-4b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit Logging (4B)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-evaluation-hooks-4c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Evaluation Hooks (4C)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-marketplace-4d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin Marketplace (4D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-cluster-federation-4e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Cluster Federation (4E)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-03-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.3.0] - 2026-03-27
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.3.0] - 2026-03-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-phase-3-enterprise-capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Phase 3: Enterprise Capabilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Added — Phase 3: Enterprise Capabilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#canary-rollouts-3a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Canary Rollouts (3A)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analytics-anomaly-detection-3b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analytics &amp; Anomaly Detection (3B)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cost-forecasting-budget-alerts-3c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost Forecasting &amp; Budget Alerts (3C)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-region-routing-3d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Region Routing (3D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kubernetes-operator-3e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes Operator (3E)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#021-2026-03-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.1] - 2026-03-27
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.1] - 2026-03-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-03-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.0] - 2026-03-26
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.0] - 2026-03-26">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2024-03-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.1.0] - 2024-03-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.1.0] - 2024-03-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#080-2026-06-03" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.8.0] - 2026-06-03
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.8.0] - 2026-06-03">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#070-2026-04-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.7.0] - 2026-04-22
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.7.0] - 2026-04-22">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#060-2026-04-12" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.6.0] - 2026-04-12
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.6.0] - 2026-04-12">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-runtime-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Runtime integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed-error-handling-and-consistency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed — Error handling and consistency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#improved-test-coverage" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Improved — Test coverage
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contributors" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contributors
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-04-07" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.5.0] - 2026-04-07
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.5.0] - 2026-04-07">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-agent-execution-governance-phase-6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Agent execution governance (Phase 6)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-task-scoped-credentials-phase-7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Task-scoped credentials (Phase 7)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-evidence-policy-packs-benchmarks-and-demo-phase-8" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Evidence, policy packs, benchmarks, and demo (Phase 8)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-governed-coding-agent-starter-kit-phase-9" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Governed Coding Agent Starter Kit (Phase 9)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-adoption-sprint-phase-10-in-progress" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Adoption sprint (Phase 10, in progress)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-enterprise-grade-all-12-uplift-items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Enterprise grade (all 12 uplift items)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#added-gateway-layer-phase-5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Gateway layer (Phase 5)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-03-30" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.4.0] - 2026-03-30
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.4.0] - 2026-03-30">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-phase-4-advanced-governance-marketplace" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Phase 4: Advanced Governance &amp; Marketplace
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Added — Phase 4: Advanced Governance &amp; Marketplace">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#enterprise-rbac-4a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Enterprise RBAC (4A)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#audit-logging-4b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Audit Logging (4B)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#ai-evaluation-hooks-4c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        AI Evaluation Hooks (4C)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#plugin-marketplace-4d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Plugin Marketplace (4D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-cluster-federation-4e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Cluster Federation (4E)
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-03-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.3.0] - 2026-03-27
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.3.0] - 2026-03-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added-phase-3-enterprise-capabilities" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added — Phase 3: Enterprise Capabilities
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Added — Phase 3: Enterprise Capabilities">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#canary-rollouts-3a" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Canary Rollouts (3A)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#analytics-anomaly-detection-3b" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Analytics &amp; Anomaly Detection (3B)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cost-forecasting-budget-alerts-3c" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost Forecasting &amp; Budget Alerts (3C)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#multi-region-routing-3d" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Multi-Region Routing (3D)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#kubernetes-operator-3e" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Kubernetes Operator (3E)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#dashboard" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dashboard
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#021-2026-03-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.1] - 2026-03-27
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.1] - 2026-03-27">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fixed_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fixed
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#changed_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Changed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-03-26" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.2.0] - 2026-03-26
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.2.0] - 2026-03-26">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#security_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Security
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2024-03-24" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        [0.1.0] - 2024-03-24
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="[0.1.0] - 2024-03-24">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#added_4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Added
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="changelog">Changelog</h1>
+<p>All notable changes to AgentOS will be documented in this file.</p>
+<p>The format is based on <a href="https://keepachangelog.com/en/1.1.0/">Keep a Changelog</a>, and the project loosely follows <a href="https://semver.org/spec/v2.0.0.html">Semantic Versioning</a> while it is pre-1.0.</p>
+<h2 id="080-2026-06-03">[0.8.0] - 2026-06-03</h2>
+<p>Runtime-governance identity, an Anthropic-native gateway path, and operator DX. This release lets Claude Code and the Anthropic SDK route through AgentOS so their prompts are governed and audited before they reach a provider, surfaces policy decisions in Prometheus, adds a data-explorer policy pack, and sharpens the CLI and docs.</p>
+<h3 id="added">Added</h3>
+<ul>
+<li><strong>Inbound Anthropic Messages API</strong> (<code>POST /v1/messages</code>): route Claude Code (via <code>ANTHROPIC_BASE_URL</code>) and the Anthropic SDK through the gateway. Prompts run through the same input/output policy + audit pipeline as the OpenAI path, with streaming re-framed as Anthropic SSE events and tool-use requests rejected loudly rather than silently degraded. (#102)</li>
+<li><code>POST /v1/messages/count_tokens</code> so Anthropic clients can budget context (estimate).</li>
+<li>Request transforms and model aliasing now apply on the <code>/v1/messages</code> path, matching the OpenAI handler.</li>
+<li><strong>Prometheus <code>AgentOS_policy_decisions_total{decision,protocol}</code></strong> counter, incremented in the MCP gateway and exposed on <code>/metrics</code>. (#79)</li>
+<li><strong><code>sql-explorer</code> policy pack</strong> for BI/data agents: <code>SELECT</code> allowed, <code>INSERT</code>/<code>UPDATE</code> reviewed, <code>DELETE</code>/<code>DROP</code>/<code>TRUNCATE</code>/<code>GRANT</code>/<code>REVOKE</code> blocked. Includes tuning notes and a contract test. (#87)</li>
+<li><code>agentctl status --json</code>, <code>agentctl pending --json</code>, and <code>agentctl test-action --dry-run</code> for automation and safe policy iteration. (#86, #77, #83)</li>
+<li><code>--version</code> / <code>-v</code> flags on the <code>AgentOS</code> binary. (#96)</li>
+<li>Config startup warnings for tool-policy rules referencing an unknown protocol. (#78)</li>
+<li>nginx + Caddy reverse-proxy guide, a troubleshooting guide, and a CLI automation example. (#84)</li>
+<li>GitHub Discussions and structured issue forms for community reports.</li>
+</ul>
+<h3 id="changed">Changed</h3>
+<ul>
+<li>README repositioned to lead with runtime governance for coding agents; legacy gateway content moved under a supporting section.</li>
+</ul>
+<h3 id="fixed">Fixed</h3>
+<ul>
+<li>MCP stdio bridge now returns a JSON-RPC error when the gateway is unreachable instead of echoing an empty line that left clients hung on "connecting".</li>
+<li>Upstream provider errors are redacted to a generic message for clients (detail logged server-side) on the chat, stream, and WebSocket paths. (#103)</li>
+<li>Streaming policy-scan buffers are bounded to a sliding window so memory and scan cost stay linear on long streams. (#103)</li>
+<li><code>golang.org/x/net</code> updated to v0.55.0 for GO-2026-5026.</li>
+</ul>
+<h3 id="security">Security</h3>
+<ul>
+<li>Audit-log <code>detail</code> is built with <code>json.Marshal</code> instead of string concatenation, preventing malformed or forgeable audit JSON when a prompt or policy message contains quotes; prompt truncation is now UTF-8 rune-safe.</li>
+</ul>
+<h2 id="070-2026-04-22">[0.7.0] - 2026-04-22</h2>
+<p>This release focuses on production readiness: safer deployment defaults, stronger validation, release hygiene, and automated checks that make the runtime easier to operate with confidence.</p>
+<h3 id="added_1">Added</h3>
+<ul>
+<li>Docker Compose smoke test covering gateway health, admin health, a successful chat completion, and a policy-blocked request.</li>
+<li>CI smoke job that runs the local production-style Docker Compose check.</li>
+<li>CI vulnerability scan using <code>govulncheck</code>.</li>
+<li><code>make smoke</code> and <code>make vuln</code> targets for local production checks.</li>
+<li>Production readiness checklist for operators.</li>
+<li>Support for loading tenant API keys from environment-backed secrets with <code>key_env</code>.</li>
+<li>Helm values and templates for secret-backed tenant API keys.</li>
+<li>More admin and CLI coverage around invalid JSON, policy rollback, and startup config loading.</li>
+</ul>
+<h3 id="changed_1">Changed</h3>
+<ul>
+<li>Go toolchain requirement updated to 1.26.2.</li>
+<li>Docker builder image updated to <code>golang:1.26.2-alpine</code>.</li>
+<li>Docker image now starts the built <code>AgentOS</code> binary directly.</li>
+<li>Helm deployment now uses configured service ports and sets <code>AgentOS_CONFIG</code>.</li>
+<li>Release metadata aligned across CLI, dashboard, MCP gateway, OpenAPI, and Helm charts.</li>
+</ul>
+<h3 id="fixed_1">Fixed</h3>
+<ul>
+<li>Startup config validation now catches duplicate, empty, and conflicting tenant API key entries.</li>
+<li>Docker build context now excludes local development and generated files through <code>.dockerignore</code>.</li>
+<li>Go formatting is now enforced in CI.</li>
+</ul>
+<h2 id="060-2026-04-12">[0.6.0] - 2026-04-12</h2>
+<p>This release wires up previously disconnected subsystems, hardens error handling and test coverage, and adds policy versioning — the ability to track, diff, and rollback policy changes at runtime.</p>
+<h3 id="added-runtime-integration">Added — Runtime integration</h3>
+<ul>
+<li><strong>Approval notifications</strong>: Slack and GitHub notifiers now fire automatically on submit, approve, and deny. Previously the notifier code existed but was never called (<code>_ = approvalNotifiers</code>).</li>
+<li><strong>Behavioral kill switch</strong>: The session anomaly detection engine (6 rules: exfiltration, privilege escalation, credential abuse, destructive sequences, fan-out, repeated escalation) is now wired into the gateway. Sessions that exceed the configurable risk threshold are auto-blocked with HTTP 403.</li>
+<li><strong>Manifest drift enforcement</strong>: Drift detection now supports a configurable <code>enforcement_mode</code> (<code>warn</code> or <code>enforce</code>). In enforce mode, drift violations block actions. Default is <code>warn</code> for backward compatibility.</li>
+<li><strong>Evidence reports</strong>: New <code>RenderMarkdownReport()</code> and <code>RenderHTMLReport()</code> produce human-readable session reports for auditors. Available via admin API (<code>/admin/v1/evidence/sessions/{id}/report</code> and <code>/report.html</code>) and CLI (<code>agentctl evidence report</code>).</li>
+<li><strong>Policy versioning</strong>: In-memory version history (last 20 snapshots) with automatic snapshots on config reload. New admin API endpoints (<code>/admin/v1/policy-versions</code>, <code>/current</code>, <code>/{version}</code>, <code>/{version}/rollback</code>). New CLI commands (<code>agentctl policy history</code>, <code>policy current</code>, <code>policy rollback &lt;version&gt;</code>). Rollback atomically replaces engine rules.</li>
+<li><strong>Enhanced <code>agentctl status</code></strong>: Now shows providers, pending approvals, evidence sessions, budgets, and recent violations — not just UP/DOWN.</li>
+<li><strong>Evidence admin adapter</strong>: SessionChain now exposed to admin API with export, verify, and report endpoints.</li>
+</ul>
+<h3 id="fixed-error-handling-and-consistency">Fixed — Error handling and consistency</h3>
+<ul>
+<li><strong>agentctl JSON decode errors</strong>: 18 call sites across 7 files silently ignored malformed JSON responses. All now properly report errors via <code>decodeJSON</code> helper.</li>
+<li><strong>Unified error response format</strong>: Admin API (48 sites), identity admin, and httpgate all migrated from <code>{"error":"msg"}</code> to structured <code>{"error":{"code":N,"type":"...","message":"..."}}</code> matching the gateway format.</li>
+<li><strong>MCP gateway upstream errors</strong>: Error messages now include tool name, upstream name, and remediation hint instead of raw <code>connection refused</code> (#82).</li>
+<li><strong>Config startup validation</strong>: 11 new rules catch empty provider names/types, duplicate providers, routes referencing unknown providers, tenants with no API keys, duplicate tenant IDs, negative rate limits, and negative max body size at startup instead of runtime.</li>
+</ul>
+<h3 id="improved-test-coverage">Improved — Test coverage</h3>
+<ul>
+<li>Overall project coverage: 56% to 63%+</li>
+<li><code>internal/identity</code>: 48% to 92% (29 admin handler tests + ConnectorAdmin SoD rule)</li>
+<li><code>internal/approval</code>: 54% to 80% (IsApprovedForTool, CleanupExpired, notifier tests)</li>
+<li><code>internal/admin</code>: 23% to 65% (77 tests covering all endpoint categories)</li>
+<li><code>internal/capability</code>: 74% to 92% (admin adapter tests)</li>
+<li><code>internal/usage</code>: 64% to 100% (tracker + cost estimation tests)</li>
+<li><code>internal/evidence</code>: 60% to 68% (export + report tests)</li>
+<li><code>internal/config</code>: 12 new validation tests</li>
+</ul>
+<h3 id="changed_2">Changed</h3>
+<ul>
+<li><code>internal/toolpolicy/Engine</code> is now thread-safe with <code>sync.RWMutex</code> and supports <code>ReplaceRules()</code> for live policy updates</li>
+<li>README updated with 37 admin API endpoints (was 17), 37 internal packages (was 23), and documentation for all new features</li>
+</ul>
+<h3 id="contributors">Contributors</h3>
+<ul>
+<li>API key rotation support (rk-python5, PR #75)</li>
+<li>CI badge fix (tanmaykadam1533, PR #88)</li>
+</ul>
+<h2 id="050-2026-04-07">[0.5.0] - 2026-04-07</h2>
+<p>This release is the pivot. AgentOS used to describe itself as an AI gateway. Now it is an open-source runtime governance layer for tool-using agents. The gateway features are still here, but they sit behind the governance plane as supporting infrastructure.</p>
+<h3 id="added-agent-execution-governance-phase-6">Added — Agent execution governance (Phase 6)</h3>
+<ul>
+<li>ActionEnvelope core type: every agent action gets normalised into one policy-evaluable object with actor, protocol, tool, target, parameters, requested capability, decision, and an evidence hash</li>
+<li>MCP remote gateway (JSON-RPC 2.0 and SSE transport) on port 8082 so Claude Code, Cursor, and other MCP clients can connect directly</li>
+<li>Tool policy engine with glob matching and three first-class decisions: allow, review, block</li>
+<li>Approval queue for human-in-the-loop review, with submit, approve, deny, and history</li>
+<li>Session evidence chain with SHA-256 hash linking and tamper detection</li>
+<li>Fail-closed governance mode (with a break-glass override for dev/debug)</li>
+<li>agentctl commands: <code>test-action</code>, <code>pending</code>, <code>approve</code>, <code>deny</code>, <code>verify</code>, <code>evidence</code>, <code>simulate</code>, <code>why</code>, <code>diff-policy</code>, <code>manifest</code>, <code>supply-chain</code></li>
+<li>Protocol connectors: shell (with dangerous command detection), SQL (with operation classification), GitHub (with risk tiers), HTTP (reverse proxy with host allowlists)</li>
+<li>10 end-to-end Phase 6 integration tests</li>
+</ul>
+<h3 id="added-task-scoped-credentials-phase-7">Added — Task-scoped credentials (Phase 7)</h3>
+<ul>
+<li>GitHub App credential broker with real RS256 JWT signing (pure stdlib, no external JWT library)</li>
+<li>AWS STS credential broker with SigV4 signing inlined (no AWS SDK dependency)</li>
+<li>HashiCorp Vault broker for database secrets with lease management</li>
+<li>Static credential broker as a clearly-labelled degraded fallback</li>
+<li>Credential registry with periodic cleanup of expired tokens</li>
+<li>Credential provenance recorded in the evidence chain, so every action is linked to the exact short-lived credential used</li>
+<li>Admin API endpoints for listing active credentials and revoking them</li>
+</ul>
+<h3 id="added-evidence-policy-packs-benchmarks-and-demo-phase-8">Added — Evidence, policy packs, benchmarks, and demo (Phase 8)</h3>
+<ul>
+<li>Evidence export and session manifests with human-readable reports</li>
+<li><code>agentctl verify</code> for audit chain and session verification</li>
+<li><code>agentctl evidence</code> for export and session listing</li>
+<li>Three blessed policy packs: <code>readonly</code>, <code>pr-writer</code>, <code>infra-review</code></li>
+<li>Governance overhead benchmarks: policy evaluate (~1.2 µs), full allow pipeline (~5.2 µs), review path (~1.3 µs)</li>
+<li>Attack demo pack with 20 scenarios across shell, SQL, GitHub, HTTP, and credential theft</li>
+<li>One-click Docker Compose demo and interactive demo script (9 steps)</li>
+</ul>
+<h3 id="added-governed-coding-agent-starter-kit-phase-9">Added — Governed Coding Agent Starter Kit (Phase 9)</h3>
+<ul>
+<li>Complete <code>starter-kit/</code> directory with everything a team needs to adopt AgentOS in 15 minutes</li>
+<li>PR-writer focused installer (<code>install-pr-writer.sh</code>) with prerequisite checks, sanity tests, and a verified install-to-running time under 10 seconds on a dev machine</li>
+<li>Claude Code and Cursor setup guides with copy-paste configs</li>
+<li>Production deployment templates: Docker Compose, Helm chart, Terraform for AWS ECS Fargate</li>
+<li>Efficacy test pack: 20 attack scenarios plus 2 legitimate operations, pass/fail report output</li>
+<li>Sample evidence bundle and human-readable session report</li>
+</ul>
+<h3 id="added-adoption-sprint-phase-10-in-progress">Added — Adoption sprint (Phase 10, in progress)</h3>
+<ul>
+<li><code>docs/PR_WRITER.md</code> proof page: one concrete scenario walkthrough with real output, real hashes, and real decisions</li>
+<li>Tuned <code>pr-writer</code> policy pack: <code>git status</code>, <code>git log</code>, <code>git diff</code>, <code>pytest</code>, <code>go test</code>, and other everyday commands now pass without interruption; dangerous operations still hard-blocked</li>
+</ul>
+<h3 id="added-enterprise-grade-all-12-uplift-items">Added — Enterprise grade (all 12 uplift items)</h3>
+<p>Tier 1 (must-build):
+- Typed resource model with hierarchical policy matching and environment awareness
+- TaskManifest with intent-to-execution drift detection
+- Capability tickets: HMAC-signed one-purpose execution tokens with nonce replay protection
+- Policy simulation and explainability (<code>agentctl simulate</code>, <code>why</code>, <code>diff-policy</code>)
+- Safe execution sandboxes for shell, SQL, HTTP, and Git with architectural safety constraints</p>
+<p>Tier 2 (hardening):
+- Behavioral session policy engine with sequence-based threat detection (exfiltration, privilege escalation, destructive sequences, fan-out, credential abuse)
+- Approval integrations: GitHub PR comments and Slack webhooks, with approval timeout auto-deny
+- Enterprise identity model: org → team → project → environment hierarchy with separation-of-duties rules
+- Signed policy and connector supply chain with trust tiers and strict-mode verification</p>
+<p>Tier 3 (operational maturity):
+- Resilience: component health monitoring, safe degradation modes, retention policies, backup/restore, circuit breakers
+- Threat model (10 threat categories), OWASP Agentic Top 10 control mapping, deployment guide, security questionnaire, saved-incident narratives</p>
+<h3 id="added-gateway-layer-phase-5">Added — Gateway layer (Phase 5)</h3>
+<ul>
+<li>Semantic caching via embedding similarity with a configurable cosine threshold</li>
+<li>Cost optimisation engine that suggests cheaper model alternatives based on real usage</li>
+<li>Request/response transformation: PII stripping from responses, per-tenant system prompt injection, model aliasing</li>
+<li>Load shedding with three priority tiers</li>
+<li>WebSocket endpoint at <code>/v1/ws</code> for persistent connections</li>
+<li>GraphQL admin API with 13 queries and 5 mutations alongside the existing REST API</li>
+<li>WASM plugin SDK with tutorial and two example plugins</li>
+<li>16 new integration tests</li>
+</ul>
+<h3 id="changed_3">Changed</h3>
+<ul>
+<li>README rewritten to lead with the PR-writer workflow and governance positioning, not the gateway one</li>
+<li>Default policy engine mode is now fail-closed (break-glass mode exists for explicit opt-in)</li>
+<li>Gateway features are now described as supporting infrastructure behind the governance plane, not the main story</li>
+<li>Architecture diagram redrawn to show agent → AgentOS (policy, credentials, evidence) → tools</li>
+<li>Roadmap section reorganised to show Phase 6–10 agent governance work alongside the completed Phase 1–5 gateway work</li>
+</ul>
+<h3 id="fixed_2">Fixed</h3>
+<ul>
+<li>MCP gateway now checks approval history before blocking, so an approved action can be retried successfully on the second attempt</li>
+<li>Approval queue is correctly wired into the MCP gateway (was previously passing nil)</li>
+<li><code>agentctl approve</code> now passes the API key on authenticated endpoints</li>
+<li>Audit endpoint in the demo script now uses the admin API key</li>
+<li>Demo API key role bumped from operator to admin for audit verification access</li>
+<li>MCP gateway upstream URL switched from Docker hostname to <code>localhost:3000</code> for local dev</li>
+<li><code>tool_policies</code> rules in the realworld config now use <code>protocol: "mcp"</code> instead of <code>"git"</code> to match actual MCP transport</li>
+<li>Merge conflict resolution for semantic caching and governance branches</li>
+</ul>
+<h3 id="security_1">Security</h3>
+<ul>
+<li>Fail-closed is the default behaviour for the policy engine</li>
+<li>Capability tickets prevent replay through nonce and HMAC signing</li>
+<li>Evidence chain integrity is provable via <code>agentctl verify</code></li>
+<li>Credential provenance means every action is attributable to a specific short-lived credential</li>
+<li>Supply chain signing covers policy packs and connectors (not just WASM plugins)</li>
+<li>Shell sandbox redacts environment variables matching credential patterns</li>
+</ul>
+<h2 id="040-2026-03-30">[0.4.0] - 2026-03-30</h2>
+<h3 id="added-phase-4-advanced-governance-marketplace">Added — Phase 4: Advanced Governance &amp; Marketplace</h3>
+<h4 id="enterprise-rbac-4a">Enterprise RBAC (4A)</h4>
+<ul>
+<li>Three roles per API key: admin, operator, viewer with hierarchy enforcement</li>
+<li>Custom YAML unmarshalling for backward compatibility (plain strings default to operator)</li>
+<li>SoftAuth middleware for admin server (doesn't reject missing keys)</li>
+<li>/admin/v1/whoami endpoint returns current role and tenant</li>
+<li>RBAC middleware with per-route groups (viewer/operator/admin)</li>
+<li>admin_auth.go removed — RBAC replaces it entirely</li>
+</ul>
+<h4 id="audit-logging-4b">Audit Logging (4B)</h4>
+<ul>
+<li>Append-only PostgreSQL table with SHA-256 hash chain</li>
+<li>Buffered channel writer for serialized hash computation</li>
+<li>In-memory store fallback when PostgreSQL is disabled</li>
+<li>/admin/v1/audit endpoint for querying with filters (operator role required)</li>
+<li>/admin/v1/audit/verify endpoint for integrity verification (admin role required)</li>
+<li>Audit Log dashboard page with verify button</li>
+</ul>
+<h4 id="ai-evaluation-hooks-4c">AI Evaluation Hooks (4C)</h4>
+<ul>
+<li>Built-in quality scorer: empty response (0), truncated (-30), too short (-20), latency degradation (-10)</li>
+<li>Webhook evaluator with configurable sampling rate and content truncation</li>
+<li>QualityScore field added to analytics DataPoint</li>
+<li>Wired into gateway handler after every response</li>
+</ul>
+<h4 id="plugin-marketplace-4d">Plugin Marketplace (4D)</h4>
+<ul>
+<li>agentctl plugin subcommand: search, info, install, list, remove</li>
+<li>JSON registry format hosted on GitHub</li>
+<li>SHA-256 verification on download</li>
+<li>Separate plugins.yaml (never touches main config)</li>
+<li>HTTPS-only download enforcement</li>
+</ul>
+<h4 id="multi-cluster-federation-4e">Multi-Cluster Federation (4E)</h4>
+<ul>
+<li>Control plane serves stripped config (API keys removed) to data planes</li>
+<li>Data planes poll config and push metrics/status on configurable interval</li>
+<li>Bearer token authentication between planes</li>
+<li>Federation dashboard page showing data plane health</li>
+<li>Graceful degradation when control plane is down</li>
+</ul>
+<h3 id="security_2">Security</h3>
+<ul>
+<li>Timing-safe federation token comparison (subtle.ConstantTimeCompare)</li>
+<li>Body size limit on federation status endpoint (1MB)</li>
+<li>Audit endpoint moved from viewer to operator RBAC group (prevents prompt leakage)</li>
+<li>Unicode-safe content truncation in eval webhook</li>
+<li>HTTPS-only enforcement for plugin downloads</li>
+<li>Plugin download size limit (50MB)</li>
+</ul>
+<h2 id="030-2026-03-27">[0.3.0] - 2026-03-27</h2>
+<h3 id="added-phase-3-enterprise-capabilities">Added — Phase 3: Enterprise Capabilities</h3>
+<h4 id="canary-rollouts-3a">Canary Rollouts (3A)</h4>
+<ul>
+<li>Gradual traffic shifting between providers with configurable stages (e.g., 5% → 25% → 50% → 100%)</li>
+<li>Automatic promotion on healthy metrics, auto-rollback on error rate or latency spikes</li>
+<li>Rollout state machine: pending → running → completed/rolled_back, with pause/resume</li>
+<li>PostgreSQL persistence for rollout state (in-memory fallback without DB)</li>
+<li>Admin API: 6 endpoints for rollout lifecycle management (create, list, get, pause, resume, rollback)</li>
+<li>Rollouts dashboard page with live progress, baseline vs canary metrics, action buttons</li>
+</ul>
+<h4 id="analytics-anomaly-detection-3b">Analytics &amp; Anomaly Detection (3B)</h4>
+<ul>
+<li>In-memory time-series collector with 1-minute granularity buckets, 48h rolling window</li>
+<li>Per-dimension tracking (tenant, model, provider, global) with p50/p95/p99 latency</li>
+<li>Static threshold anomaly detection (error rate, latency, request rate, cost)</li>
+<li>Statistical baseline detection (24h moving average + standard deviation)</li>
+<li>Alert manager with auto-resolve after 5 consecutive normal evaluations</li>
+<li>PostgreSQL store for metric aggregates and alert history</li>
+<li>Analytics dashboard page with real-time charts</li>
+<li>Alerts dashboard page with severity badges and acknowledge action</li>
+</ul>
+<h4 id="cost-forecasting-budget-alerts-3c">Cost Forecasting &amp; Budget Alerts (3C)</h4>
+<ul>
+<li>Budget limits at global, per-tenant, and per-model levels</li>
+<li>Three-tier enforcement: alert at 80%, warning header at 90%, block at 100%</li>
+<li>Budget check middleware in request path with per-model enforcement in handler</li>
+<li>Linear cost projection forecasting end-of-period spend</li>
+<li>Budgets dashboard page with spend bars and forecast indicators</li>
+</ul>
+<h4 id="multi-region-routing-3d">Multi-Region Routing (3D)</h4>
+<ul>
+<li>Region-grouped providers with per-region routing strategy</li>
+<li>Cross-region fallback when all providers in a region are circuit-broken</li>
+<li>Region support in both standard and streaming request paths</li>
+<li>Region field on provider API and live feed dashboard</li>
+<li>Backward compatible — routes without regions work unchanged</li>
+</ul>
+<h4 id="kubernetes-operator-3e">Kubernetes Operator (3E)</h4>
+<ul>
+<li>5 CRD types: AgentOSGateway, AgentOSProvider, AgentOSRoute, AgentOSTenant, AgentOSPolicy</li>
+<li>CRD YAML manifests with printer columns for kubectl</li>
+<li>Operator reconciler: CRDs → AgentOS.yaml ConfigMap</li>
+<li>DeepCopy methods, scheme registration, controller watches</li>
+<li>Status reporting from gateway admin API back to CRD objects</li>
+<li>Operator binary with controller-runtime, RBAC, Deployment manifest, Dockerfile</li>
+<li>Helm chart integration with operator.enabled flag</li>
+</ul>
+<h4 id="dashboard">Dashboard</h4>
+<ul>
+<li>Gateway Overview now shows Phase 3 operational status (alerts, rollouts, budgets, regions)</li>
+<li>11 total dashboard pages</li>
+<li>Policy rules display with collapsible "+N more" toggle</li>
+</ul>
+<h3 id="fixed_3">Fixed</h3>
+<ul>
+<li>Analytics collector race condition (unlock/relock inside loop)</li>
+<li>Per-model budget enforcement (middleware was passing "*" instead of actual model)</li>
+<li>Streaming requests now use canary rollout and multi-region routing</li>
+<li>Analytics now records all response types (403, 502, 429) not just 200</li>
+<li>Handler dbQueue properly closed on shutdown (goroutine leak fix)</li>
+<li>Nil guard on rollout ActiveRollout lookup</li>
+</ul>
+<h2 id="021-2026-03-27">[0.2.1] - 2026-03-27</h2>
+<h3 id="added_2">Added</h3>
+<ul>
+<li>Cache stats dashboard page with hit/miss counters, hit rate, eviction tracking, and live chart</li>
+<li>Policy violations dashboard page with violation history, per-policy and per-tenant breakdowns</li>
+<li>Cache stats API endpoint (<code>/admin/v1/cache</code>)</li>
+<li>Policy violations API endpoint (<code>/admin/v1/violations</code>)</li>
+</ul>
+<h3 id="fixed_4">Fixed</h3>
+<ul>
+<li>Token rate limiter now reads actual request body size instead of trusting Content-Length header</li>
+<li>Token rate limiter fails closed on error (was failing open)</li>
+<li>Replaced unbounded goroutine DB writes with buffered channel worker (prevents memory leak)</li>
+</ul>
+<h3 id="changed_4">Changed</h3>
+<ul>
+<li>Redis and PostgreSQL ports are now internal-only in Docker Compose (no longer exposed to host)</li>
+<li>Added health check for AgentOS service in Docker Compose</li>
+<li>Added RealIP trusted proxy documentation in gateway setup</li>
+</ul>
+<h2 id="020-2026-03-26">[0.2.0] - 2026-03-26</h2>
+<h3 id="added_3">Added</h3>
+<ul>
+<li>WASM policy plugin support via wazero runtime</li>
+<li>Custom policy filters in any WASM-compatible language (Go, Rust, TinyGo, AssemblyScript)</li>
+<li>Configurable per-plugin timeout and error handling (on_error: block/allow)</li>
+<li>Example WASM plugin with ABI documentation</li>
+<li>Live request feed dashboard page</li>
+</ul>
+<h3 id="security_3">Security</h3>
+<ul>
+<li>Timing-safe tenant API key comparison (SHA-256 + subtle.ConstantTimeCompare)</li>
+<li>Admin endpoints blocked by default when token is unconfigured</li>
+<li>Removed admin token from URL query params (header-only auth)</li>
+<li>10MB request body size limit</li>
+<li>Cache keys scoped by tenant ID (cross-tenant data leak fix)</li>
+<li>SSE injection fix via json.Marshal</li>
+<li>Rate limiter fails closed (503) instead of open</li>
+<li>NFKC Unicode normalization for keyword policy filter</li>
+<li>Expanded jailbreak keyword list (3 to 25 patterns)</li>
+</ul>
+<h2 id="010-2024-03-24">[0.1.0] - 2024-03-24</h2>
+<h3 id="added_4">Added</h3>
+<ul>
+<li>Unified AI gateway with OpenAI-compatible API</li>
+<li>Provider adapters: Mock, OpenAI, Anthropic, Ollama</li>
+<li>Intelligent routing with glob-based model matching</li>
+<li>Priority and round-robin routing strategies</li>
+<li>Automatic fallback with circuit breaker</li>
+<li>In-memory rate limiting (sliding window)</li>
+<li>Redis-backed rate limiting (optional)</li>
+<li>Tenant authentication via API keys</li>
+<li>Policy engine with input and output checks</li>
+<li>Keyword blocklist filter</li>
+<li>Regex pattern filter</li>
+<li>PII detection (email, SSN, credit card)</li>
+<li>Usage tracking with per-tenant, per-model aggregation</li>
+<li>Cost estimation per request</li>
+<li>OpenTelemetry tracing (stdout and OTLP exporters)</li>
+<li>Prometheus metrics endpoint</li>
+<li>Structured JSON logging</li>
+<li>Admin API with health, metrics, and usage endpoints</li>
+<li>Docker and Docker Compose support</li>
+<li>GitHub Actions CI/CD</li>
+<li>Comprehensive test suite</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>

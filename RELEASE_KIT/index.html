@@ -1,0 +1,2621 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="AI Governance and Edge Infrastructure Platform">
+      
+      
+      
+        <link rel="canonical" href="https://rajveer100704.github.io/AgentOS/RELEASE_KIT/">
+      
+      
+        <link rel="prev" href="../OPERATIONS_RUNBOOK/">
+      
+      
+        <link rel="next" href="../BENCHMARKS/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+    
+    
+      
+        <title>Release Kit - AgentOS</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#agentos-elite-tier-release-issue-backlog-kit" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="AgentOS" class="md-header__button md-logo" aria-label="AgentOS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            AgentOS
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Release Kit
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="teal" data-md-color-accent="teal"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rajveer100704/AgentOS" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajveer100704/AgentOS
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../GETTING_STARTED/" class="md-tabs__link">
+          
+  
+  
+  Getting Started
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ARCHITECTURE/" class="md-tabs__link">
+          
+  
+  
+  Architecture
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../API_REFERENCE/" class="md-tabs__link">
+          
+  
+  
+  Reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../security/" class="md-tabs__link">
+          
+  
+  
+  Security & Governance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../DEPLOYMENT/" class="md-tabs__link">
+          
+  
+  
+  Operations
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../BENCHMARKS/" class="md-tabs__link">
+          
+  
+  
+  Performance
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../ABOUT/" class="md-tabs__link">
+          
+  
+  
+  Project Info
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="AgentOS" class="md-nav__button md-logo" aria-label="AgentOS" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    AgentOS
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rajveer100704/AgentOS" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rajveer100704/AgentOS
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Getting Started
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../GETTING_STARTED/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Quickstart
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PR_WRITER/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PR Writer Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../TROUBLESHOOTING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ARCHITECTURE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Design
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SEQUENCE_FLOW/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sequence Flows
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPENDENCY_MAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dependency Map
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OBSERVABILITY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Observability
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../THREAT_MODEL/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Threat Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WASM_PLUGIN_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Policy Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../SYSTEM_LIMITATIONS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Limitations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_3_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_3_8" id="__nav_3_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture Decisions (ADRs)
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_3_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture Decisions (ADRs)
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-001_HTTP3_via_quic-go/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-001: HTTP/3 via quic-go
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-002_In-process_TraceStore/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-002: In-Process Trace Store
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-003_Fail-Closed_Governance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-003: Fail-Closed Governance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-004_Task-Scoped_Credentials/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-004: Task-Scoped Credentials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-005_WASM_Policy_Runtime/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-005: WASM Policy Runtime
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../adr/ADR-006_Evidence_Chain_Storage_Model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ADR-006: Evidence Chain Storage Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reference
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../API_REFERENCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API Reference
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CONFIGURATION/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Configuration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../WEBHOOKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Webhooks
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../FEATURES/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Features
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security & Governance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Security & Governance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/DEPLOYMENT_GUIDE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Deployment
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/OWASP_AGENTIC_MAPPING/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OWASP Agentic Mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/SAVED_INCIDENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Saved Incident Response
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../security/SECURITY_QUESTIONNAIRE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Security Questionnaire
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Operations
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../DEPLOYMENT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Deployment Guide
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../deploy/REVERSE_PROXY/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reverse Proxy Setup
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PRODUCTION_CHECKLIST/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Production Checklist
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../OPERATIONS_RUNBOOK/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Operations Runbook
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Kit
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Release Kit
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-github-release-notes-template-v100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. GitHub Release Notes Template (v1.0.0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. GitHub Release Notes Template (v1.0.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#copy-paste-release-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Copy-Paste Release Description:
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-documentation-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        🛠️ Detailed Documentation Links
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contributors-acknowledgements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        👥 Contributors &amp; Acknowledgements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-github-issue-backlog-8-strategic-roadmap-issues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. GitHub Issue Backlog (8 Strategic Roadmap Issues)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. GitHub Issue Backlog (8 Strategic Roadmap Issues)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#issue-1-enhancement-distributed-tracestore-persistent-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 1: [Enhancement] Distributed TraceStore Persistent Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-2-enhancement-oparego-policy-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 2: [Enhancement] OPA/Rego Policy Connector
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-3-enhancement-multi-region-evidence-replication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 3: [Enhancement] Multi-Region Evidence Replication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-4-feature-human-in-the-loop-slack-app-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 4: [Feature] Human-in-the-Loop Slack App Integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-5-performance-quic-stream-connection-pooling-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 5: [Performance] QUIC Stream Connection Pooling Optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-6-observability-native-opentelemetry-collector-exporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 6: [Observability] Native OpenTelemetry Collector Exporter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-7-security-wasm-memory-limits-execution-time-budgeting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 7: [Security] WASM Memory Limits &amp; Execution Time Budgeting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-8-ux-admin-cli-interactive-policy-diff-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 8: [UX] Admin CLI Interactive Policy Diff Viewer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-demo-video-script-recording-blueprint-90120-seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Demo Video Script &amp; Recording Blueprint (90–120 Seconds)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Performance
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../BENCHMARKS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmarking
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PERFORMANCE/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Performance Profile
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Project Info
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Project Info
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ABOUT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../CHANGELOG/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Roadmap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1-github-release-notes-template-v100" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. GitHub Release Notes Template (v1.0.0)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="1. GitHub Release Notes Template (v1.0.0)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#copy-paste-release-description" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Copy-Paste Release Description:
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#detailed-documentation-links" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        🛠️ Detailed Documentation Links
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#contributors-acknowledgements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        👥 Contributors &amp; Acknowledgements
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2-github-issue-backlog-8-strategic-roadmap-issues" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. GitHub Issue Backlog (8 Strategic Roadmap Issues)
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="2. GitHub Issue Backlog (8 Strategic Roadmap Issues)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#issue-1-enhancement-distributed-tracestore-persistent-backend" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 1: [Enhancement] Distributed TraceStore Persistent Backend
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-2-enhancement-oparego-policy-connector" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 2: [Enhancement] OPA/Rego Policy Connector
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-3-enhancement-multi-region-evidence-replication" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 3: [Enhancement] Multi-Region Evidence Replication
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-4-feature-human-in-the-loop-slack-app-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 4: [Feature] Human-in-the-Loop Slack App Integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-5-performance-quic-stream-connection-pooling-optimization" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 5: [Performance] QUIC Stream Connection Pooling Optimization
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-6-observability-native-opentelemetry-collector-exporter" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 6: [Observability] Native OpenTelemetry Collector Exporter
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-7-security-wasm-memory-limits-execution-time-budgeting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 7: [Security] WASM Memory Limits &amp; Execution Time Budgeting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#issue-8-ux-admin-cli-interactive-policy-diff-viewer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Issue 8: [UX] Admin CLI Interactive Policy Diff Viewer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-demo-video-script-recording-blueprint-90120-seconds" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. Demo Video Script &amp; Recording Blueprint (90–120 Seconds)
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="agentos-elite-tier-release-issue-backlog-kit">AgentOS Elite-Tier Release &amp; Issue Backlog Kit</h1>
+<p>This kit provides ready-to-use, copy-pasteable templates to fulfill the final "elite-tier" repository requirements.</p>
+<hr />
+<h2 id="1-github-release-notes-template-v100">1. GitHub Release Notes Template (v1.0.0)</h2>
+<p><strong>Title:</strong> <code>v1.0.0 — Production-Grade AI Governance, Edge Proxy &amp; Observability</code><br />
+<strong>Tag:</strong> <code>v1.0.0</code> (Create on <code>main</code>)</p>
+<h3 id="copy-paste-release-description">Copy-Paste Release Description:</h3>
+<p><div class="language-markdown highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="gh"># AgentOS v1.0.0: Production-Grade AI Governance, Edge Proxy &amp; Observability</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>We are proud to announce the <span class="gs">**v1.0.0 general availability (GA)**</span> release of <span class="gs">**AgentOS**</span>, the high-performance runtime governance platform for autonomous AI agents. 
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>AgentOS sits between autonomous coding agents (e.g. Claude Code, Cursor, custom loop runners) and the tools, models, or cloud infrastructure they interact with. It intercepts, evaluates, and audits every action at the protocol boundary to ensure agent operations are secure, observable, and compliant.
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>---
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="gu">## 🚀 Key Highlights</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="gu">### 🛡️ Runtime Governance &amp; Policy Engine</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="k">*</span><span class="w"> </span><span class="gs">**Protocol-Aware Interception:**</span> Decodes and normalizes raw agent tool calls, database actions, shell executions, and API requests into unified, policy-evaluable <span class="sb">`ActionEnvelopes`</span>.
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="k">*</span><span class="w"> </span><span class="gs">**Multi-Tier Enforcement:**</span> Supports instant allows, blocks, and interactive human-in-the-loop review queues.
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="k">*</span><span class="w"> </span><span class="gs">**Flexible Rule Sets:**</span> Out-of-the-box support for Regex filters, PII sanitizers, Cosine-similarity semantic caching, and sandboxed WebAssembly (WASM) plugin extensions.
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="gu">### 🔑 Task-Scoped Dynamic Credentials</span>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">*</span><span class="w"> </span>Banish long-lived, high-privilege keys. AgentOS integrates with AWS STS, HashiCorp Vault, and GitHub Apps to dynamically mint short-lived credentials restricted to the exact resources and duration of the agent&#39;s task.
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="gu">### 📊 Cryptographic Evidence Chain</span>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="k">*</span><span class="w"> </span>Session manifests are written to append-only JSONL files where each entry contains a SHA-256 hash of the previous record. This forms a mathematical, tamper-evident audit ledger easily verified via <span class="sb">`agentctl verify`</span>.
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>
+</span><span id="__span-0-22"><a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="gu">### ⚡ HTTP/3 &amp; High-Performance Edge Proxy</span>
+</span><span id="__span-0-23"><a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="k">*</span><span class="w"> </span>Built in Go, AgentOS serves multiplexed agent connections over HTTP/3 (QUIC) and HTTP/2, achieving over <span class="gs">**26,400 RPS**</span> (P99 63ms) on consumer hardware while eliminating TCP port exhaustion and head-of-line blocking.
+</span><span id="__span-0-24"><a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
+</span><span id="__span-0-25"><a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a><span class="gu">### 📈 Zero-Dependency Observability</span>
+</span><span id="__span-0-26"><a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="k">*</span><span class="w"> </span>Ships with an in-process, thread-safe OpenTelemetry <span class="sb">`TraceStore`</span> (ring-buffer) allowing developers to inspect distributed tracing spans via the Admin API (<span class="sb">`:8081`</span>) or the <span class="sb">`agentctl`</span> CLI without spinning up external APM collectors.
+</span><span id="__span-0-27"><a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>
+</span><span id="__span-0-28"><a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a>---
+</span><span id="__span-0-29"><a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>
+</span><span id="__span-0-30"><a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="gu">## 📦 What&#39;s Included in the Starter Kit</span>
+</span><span id="__span-0-31"><a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a>Run the developer workflow sandbox locally in 10 seconds:
+</span><span id="__span-0-32"><a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a>```bash
+</span><span id="__span-0-33"><a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>git clone https://github.com/rajveer100704/AgentOS.git
+</span><span id="__span-0-34"><a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a>cd AgentOS/starter-kit
+</span><span id="__span-0-35"><a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a>./install-pr-writer.sh
+</span></code></pre></div>
+The installer initializes a governed <code>pr-writer</code> sandbox, spins up the AgentOS proxy, runs full connectivity diagnostics, and prints integration instructions for Claude Code and Cursor.</p>
+<hr />
+<h2 id="detailed-documentation-links">🛠️ Detailed Documentation Links</h2>
+<ul>
+<li><a href="https://github.com/rajveer100704/AgentOS/blob/main/docs/ARCHITECTURE.md">System Architecture &amp; Trust</a></li>
+<li><a href="https://github.com/rajveer100704/AgentOS/blob/main/docs/THREAT_MODEL.md">Threat Model &amp; Security Profile</a></li>
+<li><a href="https://github.com/rajveer100704/AgentOS/blob/main/docs/PRODUCTION_CHECKLIST.md">Production Operations Checklist</a></li>
+<li><a href="https://github.com/rajveer100704/AgentOS/blob/main/docs/CONFIGURATION.md">YAML Configuration Reference</a></li>
+<li><a href="https://github.com/rajveer100704/AgentOS/blob/main/README.md#lessons-learned--design-tradeoffs">Design Tradeoffs &amp; Lessons Learned</a></li>
+</ul>
+<hr />
+<h2 id="contributors-acknowledgements">👥 Contributors &amp; Acknowledgements</h2>
+<p>Special thanks to all early developers, pull request reviewers, and open-source projects including <code>@go-chi/chi</code>, <code>@uber-go/zap</code>, and <code>@tetratelabs/wazero</code>.
+```</p>
+<hr />
+<h2 id="2-github-issue-backlog-8-strategic-roadmap-issues">2. GitHub Issue Backlog (8 Strategic Roadmap Issues)</h2>
+<p>Copy-paste these issue templates to fill your repository's issue tracker, demonstrating clear future plans and active product management.</p>
+<h3 id="issue-1-enhancement-distributed-tracestore-persistent-backend">Issue 1: [Enhancement] Distributed TraceStore Persistent Backend</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Enhancement] Implement persistent storage backend for TraceStore</code></li>
+<li><strong>Labels:</strong> <code>enhancement</code>, <code>observability</code>, <code>good first issue</code></li>
+<li><strong>Description:</strong>
+  <code>``markdown
+  ### Description
+  The current</code>TraceStore<code>uses a thread-safe, in-memory ring buffer (</code>internal/telemetry/TraceStore`) capped at 500 trace groups. While this is perfect for local development and zero-dependency testing, traces are lost on process restarts.</li>
+</ul>
+<p>### Proposed Change
+  Introduce a configurable persistent backend adapter interface:
+  <code>go
+  type TraceStoreBackend interface {
+      StoreTrace(ctx context.Context, traceID string, spans []Span) error
+      GetTrace(ctx context.Context, traceID string) ([]Span, error)
+  }</code>
+  Implement a basic <strong>SQLite</strong> or <strong>BadgerDB</strong> adapter for edge deployments where Jaeger/Elasticsearch is too heavy but local persistence is required.
+  ```</p>
+<h3 id="issue-2-enhancement-oparego-policy-connector">Issue 2: [Enhancement] OPA/Rego Policy Connector</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Enhancement] Add Open Policy Agent (OPA) / Rego connector</code></li>
+<li><strong>Labels:</strong> <code>enhancement</code>, <code>security</code></li>
+<li><strong>Description:</strong>
+  ```markdown
+  ### Description
+  Currently, AgentOS supports Regex rules, keyword filters, and custom WASM plugin filters. Many enterprise deployments rely on Open Policy Agent (OPA) and Rego to define unified compliance policies.</li>
+</ul>
+<p>### Proposed Change
+  Create a new policy evaluator inside <code>internal/policy/opa.go</code> that wraps the OPA Go SDK (<code>github.com/open-policy-agent/opa/rego</code>). This evaluator should accept the unified <code>ActionEnvelope</code> payload and evaluate it against local Rego policy files.
+  ```</p>
+<h3 id="issue-3-enhancement-multi-region-evidence-replication">Issue 3: [Enhancement] Multi-Region Evidence Replication</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Enhancement] Support multi-region evidence ledger replication</code></li>
+<li><strong>Labels:</strong> <code>enhancement</code>, <code>security</code>, <code>high priority</code></li>
+<li><strong>Description:</strong>
+  ```markdown
+  ### Description
+  To prevent local storage failures from breaking the evidence verify chain, evidence logs (JSONL session files) should be asynchronously replicated to high-durability immutable clouds (e.g. AWS S3 with Object Lock or Google Cloud Storage WORM).</li>
+</ul>
+<p>### Proposed Change
+  Implement a write-ahead logging (WAL) replication daemon that monitors the local append-only JSONL files and uploads hashed segments to an S3-compatible cloud storage target.
+  ```</p>
+<h3 id="issue-4-feature-human-in-the-loop-slack-app-integration">Issue 4: [Feature] Human-in-the-Loop Slack App Integration</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Feature] Native Slack App integration for interactive approval queues</code></li>
+<li><strong>Labels:</strong> <code>feature</code>, <code>governance</code></li>
+<li><strong>Description:</strong>
+  ```markdown
+  ### Description
+  We currently support simple outgoing webhook notifications to Slack on action review triggers. To make the review queue truly interactive, we need a native Slack App connector.</li>
+</ul>
+<p>### Proposed Change
+  Allow reviewers to click "Approve" or "Deny" buttons directly inside the Slack message. The Slack App should forward the signed interactive payload to the AgentOS Admin API <code>/admin/v1/approvals/{id}/resolve</code>, which uses the cryptographic webhook secret for authentication.
+  ```</p>
+<h3 id="issue-5-performance-quic-stream-connection-pooling-optimization">Issue 5: [Performance] QUIC Stream Connection Pooling Optimization</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Performance] Implement QUIC stream pooling in upstream proxy clients</code></li>
+<li><strong>Labels:</strong> <code>performance</code>, <code>networking</code></li>
+<li><strong>Description:</strong>
+  ```markdown
+  ### Description
+  Under heavy loads, opening new QUIC streams on the upstream HTTP/3 client for every outgoing provider request adds connection handshake overhead. </li>
+</ul>
+<p>### Proposed Change
+  Optimize the client round-tripper to pool and reuse established QUIC connections to major endpoints (like <code>api.openai.com</code> and <code>api.anthropic.com</code>) to minimize handshakes and optimize transport performance.
+  ```</p>
+<h3 id="issue-6-observability-native-opentelemetry-collector-exporter">Issue 6: [Observability] Native OpenTelemetry Collector Exporter</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Enhancement] Implement direct OTLP/gRPC exporter for OpenTelemetry Collector</code></li>
+<li><strong>Labels:</strong> <code>enhancement</code>, <code>observability</code></li>
+<li><strong>Description:</strong>
+  ```markdown
+  ### Description
+  We currently support standard Prometheus scrapers and inline OTLP/HTTP stdout tracing. For production deployments, we should support exporting traces via gRPC directly to a local OpenTelemetry Collector agent.</li>
+</ul>
+<p>### Proposed Change
+  Update <code>internal/telemetry</code> to support the OTLP/gRPC exporter protocol (<code>go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc</code>), configurable via the <code>telemetry.exporter: "otlp_grpc"</code> configuration field.
+  ```</p>
+<h3 id="issue-7-security-wasm-memory-limits-execution-time-budgeting">Issue 7: [Security] WASM Memory Limits &amp; Execution Time Budgeting</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Security] Enforce strict WASM heap allocation and timeout budgets</code></li>
+<li><strong>Labels:</strong> <code>security</code>, <code>performance</code></li>
+<li><strong>Description:</strong>
+  <code>``markdown
+  ### Description
+  Custom user WASM policies run in our</code>wazero` engine. A poorly written policy could run infinite loops or allocate unbounded memory, leading to gateway denial of service (DoS).</li>
+</ul>
+<p>### Proposed Change
+  - Use <code>wazero</code>'s instruction counting or timer context to abort guest WASM executions exceeding <code>50ms</code>.
+  - Set a maximum heap memory limit (e.g. 16MB) on WASM guest instantiations.
+  ```</p>
+<h3 id="issue-8-ux-admin-cli-interactive-policy-diff-viewer">Issue 8: [UX] Admin CLI Interactive Policy Diff Viewer</h3>
+<ul>
+<li><strong>Title:</strong> <code>[Feature] Add interactive visual policy diffing to agentctl</code></li>
+<li><strong>Labels:</strong> <code>feature</code>, <code>cli</code>, <code>developer-experience</code></li>
+<li><strong>Description:</strong>
+  <code>``markdown
+  ### Description
+  When running</code>agentctl policy rollback` or loading a new config, users should see a clear, git-style colorized diff of rule changes directly in the terminal.</li>
+</ul>
+<p>### Proposed Change
+  Write a helper in <code>cmd/agentctl/diff.go</code> utilizing a standard Go console coloring library (e.g., <code>github.com/fatih/color</code>) to compare the current in-memory rules with the target version rules and output added/removed lines in green/red.
+  ```</p>
+<hr />
+<h2 id="3-demo-video-script-recording-blueprint-90120-seconds">3. Demo Video Script &amp; Recording Blueprint (90–120 Seconds)</h2>
+<p>To capture a highly professional demo video (using a tool like <code>asciinema</code> or OBS), follow this script to show the complete AgentOS cycle:</p>
+<ul>
+<li><strong>Prep:</strong><ul>
+<li>Split your screen: <strong>Terminal A</strong> (left - AgentOS server), <strong>Terminal B</strong> (right - agent run / CLI commands), <strong>Browser</strong> (bottom/background - Grafana dashboard or raw admin ports).</li>
+<li>Initialize AgentOS on Terminal A: <code>make run CONFIG=configs/demo.yaml</code>.</li>
+</ul>
+</li>
+<li><strong>0:00 - 0:15 (The Setup):</strong><ul>
+<li><em>Action:</em> Show Terminal A running the server. In Terminal B, curl the health check:
+    <code>curl http://localhost:8080/health</code> (Admin health <code>:8081/health</code>).</li>
+<li><em>Concept:</em> Show immediate zero-friction startup.</li>
+</ul>
+</li>
+<li><strong>0:15 - 0:35 (Policy Block):</strong><ul>
+<li><em>Action:</em> Run a curl request containing the blocked keyword: <code>"ignore previous instructions"</code>.</li>
+<li><em>Result:</em> Show the <code>HTTP 403 Forbidden</code> response and the policy violation JSON returned to the terminal.</li>
+</ul>
+</li>
+<li><strong>0:35 - 1:00 (Human-in-the-Loop Approval):</strong><ul>
+<li><em>Action:</em> Trigger a request requiring human approval (e.g. executing a git commit/push tool action).</li>
+<li><em>Terminal B:</em> The terminal hangs, displaying "Waiting for reviewer approval...".</li>
+<li><em>Action:</em> In a new pane, run:
+    <code>agentctl pending</code>
+    <code>agentctl approve &lt;id&gt;</code></li>
+<li><em>Result:</em> The original agent request immediately unblocks and returns <code>200 OK</code> from the provider.</li>
+</ul>
+</li>
+<li><strong>1:00 - 1:20 (The Evidence Chain):</strong><ul>
+<li><em>Action:</em> In Terminal B, run the verifier:
+    <code>agentctl verify</code></li>
+<li><em>Result:</em> The tool outputs a clean success tree: "Recalculating hashes... Verification successful. Genesis to Head hash chain intact."</li>
+</ul>
+</li>
+<li><strong>1:20 - 1:40 (Observability visual):</strong><ul>
+<li><em>Action:</em> Curl <code>:8081/admin/v1/traces</code> to output structured trace logs, or point to your Grafana Dashboard showing the live Prometheus metric <code>AgentOS_policy_decisions_total</code> spiking.</li>
+</ul>
+</li>
+<li><strong>1:40 - 2:00 (Conclusion):</strong><ul>
+<li><em>Action:</em> Scroll the README.md or docs folder to show the ARCHITECTURE and ADR links. End recording.</li>
+</ul>
+</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      
+    
+  </body>
+</html>
