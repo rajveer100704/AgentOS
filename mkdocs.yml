@@ -1,0 +1,96 @@
+site_name: AgentOS
+site_description: AI Governance and Edge Infrastructure Platform
+site_url: https://rajveer100704.github.io/AgentOS/
+repo_name: rajveer100704/AgentOS
+repo_url: https://github.com/rajveer100704/AgentOS
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: teal
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - attr_list
+  - md_in_html
+  - tables
+
+nav:
+  - Home: index.md
+  - Getting Started:
+      - Quickstart: GETTING_STARTED.md
+      - PR Writer Sandbox: PR_WRITER.md
+      - Troubleshooting: TROUBLESHOOTING.md
+  - Architecture:
+      - System Design: ARCHITECTURE.md
+      - Sequence Flows: SEQUENCE_FLOW.md
+      - Dependency Map: DEPENDENCY_MAP.md
+      - Observability: OBSERVABILITY.md
+      - Threat Model: THREAT_MODEL.md
+      - WASM Policy Guide: WASM_PLUGIN_GUIDE.md
+      - System Limitations: SYSTEM_LIMITATIONS.md
+      - Architecture Decisions (ADRs):
+          - "ADR-001: HTTP/3 via quic-go": adr/ADR-001_HTTP3_via_quic-go.md
+          - "ADR-002: In-Process Trace Store": adr/ADR-002_In-process_TraceStore.md
+          - "ADR-003: Fail-Closed Governance": adr/ADR-003_Fail-Closed_Governance.md
+          - "ADR-004: Task-Scoped Credentials": adr/ADR-004_Task-Scoped_Credentials.md
+          - "ADR-005: WASM Policy Runtime": adr/ADR-005_WASM_Policy_Runtime.md
+          - "ADR-006: Evidence Chain Storage Model": adr/ADR-006_Evidence_Chain_Storage_Model.md
+  - Reference:
+      - API Reference: API_REFERENCE.md
+      - Configuration: CONFIGURATION.md
+      - Webhooks: WEBHOOKS.md
+      - Features: FEATURES.md
+  - Security & Governance:
+      - Security Overview: security/README.md
+      - Security Deployment: security/DEPLOYMENT_GUIDE.md
+      - OWASP Agentic Mapping: security/OWASP_AGENTIC_MAPPING.md
+      - Saved Incident Response: security/SAVED_INCIDENTS.md
+      - Security Questionnaire: security/SECURITY_QUESTIONNAIRE.md
+  - Operations:
+      - Deployment Guide: DEPLOYMENT.md
+      - Reverse Proxy Setup: deploy/REVERSE_PROXY.md
+      - Production Checklist: PRODUCTION_CHECKLIST.md
+      - Operations Runbook: OPERATIONS_RUNBOOK.md
+      - Release Kit: RELEASE_KIT.md
+  - Performance:
+      - Benchmarking: BENCHMARKS.md
+      - Performance Profile: PERFORMANCE.md
+  - Project Info:
+      - About: ABOUT.md
+      - Changelog: CHANGELOG.md
+      - Roadmap: ROADMAP.md

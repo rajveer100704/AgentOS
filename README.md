@@ -1,7 +1,5 @@
 # AgentOS
 
-# AgentOS
-
 ### Runtime Governance Platform for Autonomous AI Agents
 
 Secure, observe, and control AI agent actions with policy enforcement, task-scoped credentials, evidence-chain auditing, and human approvals.

@@ -70,3 +70,7 @@ Awesome-LLMOps
 # PR-writer installer artifacts
 .aegisflow-run/
 configs/pr-writer.yaml
+
+# MkDocs build directory
+site/
+
