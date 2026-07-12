@@ -46,7 +46,54 @@ Existing AI gateways focus on LLM routing, latency optimization, and cost tracki
 
 ## Architecture
 
-![Architecture](docs/assets/ARCHITECTURE.png)
+```mermaid
+graph TD
+    %% Define styles
+    classDef client fill:#f9f9f9,stroke:#333,stroke-width:1px;
+    classDef proxy fill:#e1f5fe,stroke:#0288d1,stroke-width:1px;
+    classDef control fill:#f3e5f5,stroke:#7b1fa2,stroke-width:1px;
+    classDef dest fill:#efebe9,stroke:#5d4037,stroke-width:1px;
+    classDef obs fill:#e8f5e9,stroke:#388e3c,stroke-width:1px;
+
+    %% Nodes
+    Agent["AI Agent / Client<br/>(Claude Code, Cursor, etc.)"]:::client
+    
+    subgraph EdgeProxy["AgentOS Edge Proxy (Go / QUIC)"]
+        H3["HTTP/3 & HTTP/2 Listeners"]:::proxy
+        Router["Path Router / Load Shedder"]:::proxy
+    end
+    
+    subgraph ControlPlane["AgentOS Control Plane"]
+        Policy["Policy Engine<br/>(WASM, Regex, PII Filter)"]:::control
+        Cred["Credential Broker<br/>(Task-Scoped Tokens)"]:::control
+        Evidence["Evidence Chain<br/>(SHA-256 Ledger)"]:::control
+    end
+    
+    subgraph Dest["Target Systems"]
+        LLM["LLM Providers<br/>(Anthropic, OpenAI, etc.)"]:::dest
+        Tools["System Tools<br/>(Shell, DB, GitHub APIs)"]:::dest
+    end
+    
+    subgraph Observatory["Observability & Admin"]
+        API["Observatory UI & Admin API"]:::obs
+        Otel["OpenTelemetry / Prometheus"]:::obs
+    end
+
+    %% Flows
+    Agent -->|QUIC / TCP| H3
+    H3 --> Router
+    Router -->|Governance Check| Policy
+    Policy -->|1. Authenticate & Filter| Cred
+    Cred -->|2. Mint Temporary Tokens| LLM
+    Cred -->|2. Mint Temporary Tokens| Tools
+    Policy -->|3. Cryptographic Logging| Evidence
+    
+    %% Observability flows
+    Router -.->|Telemetry| Otel
+    Policy -.->|Telemetry| Otel
+    Evidence -.->|Logs| API
+    Otel -.-> API
+```
 
 *AgentOS sits between autonomous agents and external systems, enforcing policy, credential boundaries, and auditability at runtime.*
 
