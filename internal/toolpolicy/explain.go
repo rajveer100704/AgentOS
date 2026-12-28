@@ -90,10 +90,8 @@ func matchReason(rule ToolRule, env *envelope.ActionEnvelope) string {
 	}
 
 	// Capability
-	if rule.Capability != "" && rule.Capability != "*" {
-		if rule.Capability != string(env.RequestedCapability) {
-			return "capability mismatch"
-		}
+	if !capabilityMatches(rule, env.RequestedCapability) {
+		return "capability mismatch"
 	}
 
 	return ""

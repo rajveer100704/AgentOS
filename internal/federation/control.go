@@ -5,12 +5,14 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"sync"
 	"time"
 
 	"gopkg.in/yaml.v3"
 
 	"github.com/saivedant169/AegisFlow/internal/config"
+	"github.com/saivedant169/AegisFlow/internal/middleware"
 )
 
 const maxFederationBodySize = 1024 * 1024 // 1MB
@@ -103,9 +105,11 @@ func (cp *ControlPlane) PlanesHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func (cp *ControlPlane) validateToken(r *http.Request) bool {
-	token := r.Header.Get("Authorization")
-	if len(token) > 7 && token[:7] == "Bearer " {
-		token = token[7:]
+	header := r.Header.Get("Authorization")
+	token, err := middleware.ParseBearer(header)
+	if err != nil {
+		// Older data planes send the bare token.
+		token = strings.TrimSpace(header)
 	}
 	if token == "" {
 		return false

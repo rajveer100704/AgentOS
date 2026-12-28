@@ -5,10 +5,13 @@ import (
 	"crypto/subtle"
 	"fmt"
 	"os"
+	"path"
 	"strings"
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"github.com/saivedant169/AegisFlow/internal/envelope"
 )
 
 type Config struct {
@@ -35,6 +38,7 @@ type Config struct {
 	WebSocket            WebSocketConfig           `yaml:"websocket"`
 	ToolPolicies         ToolPolicyConfig          `yaml:"tool_policies"`
 	MCPGateway           MCPGatewayConfig          `yaml:"mcp_gateway"`
+	Evidence             EvidenceConfig            `yaml:"evidence"`
 	Credentials          CredentialConfig          `yaml:"credentials"`
 	ShellGate            ShellGateConfig           `yaml:"shell_gate"`
 	SQLGate              SQLGateConfig             `yaml:"sql_gate"`
@@ -356,6 +360,20 @@ type MCPUpstreamConfig struct {
 	Name  string   `yaml:"name"`
 	URL   string   `yaml:"url"`
 	Tools []string `yaml:"tools"`
+	// Capabilities declares what each tool can do, by its exact name: read, write,
+	// delete, deploy, approve or execute. A tool that is not listed is treated as one
+	// that could do anything.
+	Capabilities map[string]string `yaml:"capabilities"`
+}
+
+// EvidenceConfig bounds the evidence kept in memory. The limits apply to each tenant's
+// chain separately. With ArchiveDir, every record is also written to a file there, and
+// the oldest ones leave memory when a chain is full. Without it, a full chain refuses
+// new records, and the gateway refuses the actions they describe.
+type EvidenceConfig struct {
+	MaxRecords int    `yaml:"max_records"` // default 50000
+	MaxBytes   int64  `yaml:"max_bytes"`   // default 32 MiB
+	ArchiveDir string `yaml:"archive_dir"`
 }
 
 type FederationConfig struct {
@@ -591,10 +609,19 @@ type APIKeyEntry struct {
 	KeyEnv string `json:"key_env" yaml:"key_env"`
 	Role   string `json:"role"    yaml:"role"`
 	// Principal names the one person or agent that holds this key. MCP calls that
-	// may change something are refused without it, because a key without a
-	// principal cannot be attributed.
+	// may change something, and approval decisions, are refused without it, because a
+	// key without a principal cannot be attributed.
 	Principal string `json:"principal,omitempty" yaml:"principal"`
+	// Scope is "tenant" (the default) or "global". Only "global" lets a key read data
+	// of other tenants through the admin API. No role implies it.
+	Scope string `json:"scope,omitempty" yaml:"scope"`
 }
+
+// Values of APIKeyEntry.Scope. The empty string means ScopeTenant.
+const (
+	ScopeTenant = "tenant"
+	ScopeGlobal = "global"
+)
 
 // UnmarshalYAML handles both plain string ("key-value") and object ({key: "x", role: "admin"}) formats.
 func (e *APIKeyEntry) UnmarshalYAML(value *yaml.Node) error {
@@ -618,6 +645,8 @@ func (e *APIKeyEntry) UnmarshalYAML(value *yaml.Node) error {
 			e.Role = val
 		case "principal":
 			e.Principal = strings.TrimSpace(val)
+		case "scope":
+			e.Scope = strings.TrimSpace(val)
 		}
 	}
 	if e.Role == "" {
@@ -640,6 +669,7 @@ type TenantMatch struct {
 	Tenant    *TenantConfig
 	Role      string
 	Principal string // empty if the key is not bound to a principal
+	Global    bool   // the key may read data of every tenant
 }
 
 type TenantConfig struct {
@@ -1014,6 +1044,7 @@ func (c *Config) FindTenantByAPIKey(apiKey string) *TenantMatch {
 					Tenant:    &c.Tenants[i],
 					Role:      entry.Role,
 					Principal: entry.Principal,
+					Global:    entry.Scope == ScopeGlobal,
 				}
 			}
 		}
@@ -1084,6 +1115,9 @@ func validateConfig(cfg *Config) error {
 			if !validRoles[entry.Role] {
 				return fmt.Errorf("tenant %q api_keys[%d]: role %q must be one of viewer, operator, admin", tenant.ID, j, entry.Role)
 			}
+			if entry.Scope != "" && entry.Scope != ScopeTenant && entry.Scope != ScopeGlobal {
+				return fmt.Errorf("tenant %q api_keys[%d]: scope %q must be tenant or global", tenant.ID, j, entry.Scope)
+			}
 			if owner, exists := apiKeys[key]; exists {
 				return fmt.Errorf("tenant %q api_keys[%d]: duplicate api key already used by tenant %q", tenant.ID, j, owner)
 			}
@@ -1097,7 +1131,36 @@ func validateConfig(cfg *Config) error {
 		}
 	}
 
+	// --- MCP gateway ---
+	for i, upstream := range cfg.MCPGateway.Upstreams {
+		for tool, capability := range upstream.Capabilities {
+			if !envelope.Capability(capability).Declared() {
+				return fmt.Errorf("mcp_gateway.upstreams[%d]: capability %q of tool %q must be one of read, write, delete, deploy, approve, execute", i, capability, tool)
+			}
+			if strings.ContainsAny(tool, "*?[\\") {
+				return fmt.Errorf("mcp_gateway.upstreams[%d]: capabilities need exact tool names, not the pattern %q", i, tool)
+			}
+			if !servesTool(upstream.Tools, tool) {
+				return fmt.Errorf("mcp_gateway.upstreams[%d]: tool %q has a capability but matches none of the upstream's tools", i, tool)
+			}
+		}
+	}
+
+	// --- Evidence ---
+	if cfg.Evidence.MaxRecords < 0 || cfg.Evidence.MaxBytes < 0 {
+		return fmt.Errorf("evidence.max_records and evidence.max_bytes must not be negative")
+	}
+
 	return nil
+}
+
+func servesTool(patterns []string, tool string) bool {
+	for _, pattern := range patterns {
+		if ok, _ := path.Match(pattern, tool); ok {
+			return true
+		}
+	}
+	return false
 }
 
 // knownToolPolicyProtocols enumerates the protocol identifiers the policy

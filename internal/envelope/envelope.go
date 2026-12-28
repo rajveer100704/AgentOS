@@ -59,7 +59,23 @@ const (
 	CapDeploy  Capability = "deploy"
 	CapApprove Capability = "approve"
 	CapExecute Capability = "execute"
+
+	// CapUnknown marks an action whose capability nobody declared. Policy treats
+	// it as possibly being any capability: it can match a rule that restricts,
+	// never one that allows by capability.
+	CapUnknown Capability = "unknown"
 )
+
+// Declared reports whether c is one of the defined capabilities. CapUnknown, the
+// empty string and misspelled values are not.
+func (c Capability) Declared() bool {
+	switch c {
+	case CapRead, CapWrite, CapDelete, CapDeploy, CapApprove, CapExecute:
+		return true
+	default:
+		return false
+	}
+}
 
 // Decision represents the policy evaluation outcome.
 type Decision string
