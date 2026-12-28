@@ -3,6 +3,7 @@ package mcpgw
 import (
 	"bufio"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -133,5 +134,52 @@ func TestUnnamedCallersCannotUseUpAllSessions(t *testing.T) {
 	}
 	if _, _, err := m.open(alice); err == nil {
 		t.Fatal("the total limit does not hold")
+	}
+}
+
+// The server's timeouts are meant for ordinary requests. An approval can take much
+// longer, and it is valid only in the session that asked for it. If the stream were cut,
+// a retry would use up the approval and run the tool, and nobody would see the result.
+func TestStreamOutlivesTheServerTimeouts(t *testing.T) {
+	r := newRig(t, 10)
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		r.gateway.ServeHTTP(w, as(req, "a", "alice"))
+	}))
+	srv.Config.ReadTimeout, srv.Config.WriteTimeout = 200*time.Millisecond, 200*time.Millisecond
+	srv.Start()
+	t.Cleanup(srv.CloseClientConnections)
+	r.srv = srv
+
+	stream, path := r.openSSE("")
+	events := newEventReader(stream)
+	r.post(path, "", merge).Body.Close()
+	if got := events.next(t); !strings.Contains(got, "requires approval") {
+		t.Fatalf("got %q", got)
+	}
+	r.approveOnly()
+	time.Sleep(600 * time.Millisecond) // the reviewer takes longer than both timeouts
+	resp := r.post(path, "", merge)
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusAccepted {
+		t.Fatalf("the session is gone: %d", resp.StatusCode)
+	}
+	if got := events.next(t); !strings.Contains(got, `"ok":true`) {
+		t.Fatalf("the result did not arrive: %q", got)
+	}
+}
+
+func TestSessionEndsWithItsConnection(t *testing.T) {
+	r := newRig(t, 10)
+	stream, path := r.openSSE("alice-key")
+	stream.Body.Close()
+	for deadline := time.Now().Add(5 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		resp := r.post(path, "alice-key", merge)
+		resp.Body.Close()
+		if resp.StatusCode == http.StatusNotFound {
+			return // nothing can run that nobody would hear about
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("the session outlived its stream")
+		}
 	}
 }

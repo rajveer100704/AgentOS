@@ -21,6 +21,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"sync"
 	"time"
 
@@ -213,9 +214,12 @@ func (q *Queue) create(env *envelope.ActionEnvelope, fingerprint string, now tim
 	if len(q.live) >= q.maxSize {
 		return nil, ErrQueueFull
 	}
+	// Readers get this envelope without a lock, so it must not be the caller's.
+	copied := *env
+	copied.Parameters = maps.Clone(env.Parameters)
 	item := &ApprovalItem{
 		ID:          env.ID,
-		Envelope:    env,
+		Envelope:    &copied,
 		Status:      StatusPending,
 		SubmittedAt: now,
 		ExpireAt:    now.Add(q.Timeout),
@@ -264,15 +268,16 @@ func (q *Queue) submit(env *envelope.ActionEnvelope, reuse bool) (string, error)
 	return item.ID, nil
 }
 
-// Authorize is the one step a gateway takes for an action that needs review. In one
-// atomic operation it either
-//   - reserves the approval for exactly this action, and returns the reservation;
-//   - returns the ID of the pending request, creating it if there is none; or
-//   - fails with ErrInFlight, if the approval is reserved by a concurrent attempt.
+// Reserve is what a gateway calls before it carries out an action that needs review. It
+//   - reserves the approval for exactly this action, and returns the reservation; or
+//   - returns the ID of the request that is still pending; or
+//   - fails with ErrInFlight if a concurrent attempt holds the approval; or
+//   - returns nothing if the action has no live approval. SubmitOnce then requests one.
 //
-// Because it is one operation, a decision made meanwhile is either used or still
-// pending; it can never lead to a second request for the same action.
-func (q *Queue) Authorize(env *envelope.ActionEnvelope) (*Reservation, string, error) {
+// The decision may be made between Reserve and SubmitOnce. That is safe: SubmitOnce
+// returns any live approval, so it never opens a second request, and the next attempt
+// uses the decision.
+func (q *Queue) Reserve(env *envelope.ActionEnvelope) (*Reservation, string, error) {
 	fingerprint, err := identify(env)
 	if err != nil {
 		return nil, "", err
@@ -280,25 +285,18 @@ func (q *Queue) Authorize(env *envelope.ActionEnvelope) (*Reservation, string, e
 	now := time.Now().UTC()
 
 	q.mu.Lock()
-	if item := q.current(fingerprint, now); item != nil {
-		defer q.mu.Unlock()
-		switch item.Status {
-		case StatusApproved:
-			return q.reserve(item, now), "", nil
-		case StatusReserved:
-			return nil, item.ID, ErrInFlight
-		default:
-			return nil, item.ID, nil
-		}
+	defer q.mu.Unlock()
+	item := q.current(fingerprint, now)
+	switch {
+	case item == nil:
+		return nil, "", nil
+	case item.Status == StatusApproved:
+		return q.reserve(item, now), item.ID, nil
+	case item.Status == StatusReserved:
+		return nil, item.ID, ErrInFlight
+	default:
+		return nil, item.ID, nil
 	}
-	item, err := q.create(env, fingerprint, now)
-	q.mu.Unlock()
-	if err != nil {
-		return nil, "", err
-	}
-
-	q.notify(item, Notifier.NotifyReview)
-	return nil, item.ID, nil
 }
 
 func identify(env *envelope.ActionEnvelope) (string, error) {

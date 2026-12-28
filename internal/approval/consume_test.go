@@ -131,7 +131,8 @@ func TestApproveGuards(t *testing.T) {
 	if _, err := q.Approve(id, env.Actor.ID, "me"); !errors.Is(err, ErrSelfApproval) {
 		t.Errorf("self-approval must be refused, got %v", err)
 	}
-	env.Target = "repo/swapped"
+	item, _ := q.Get(id)
+	item.Envelope.Target = "repo/swapped"
 	if _, err := q.Approve(id, "reviewer", "ok"); err == nil {
 		t.Error("an action that changed after submission must not be approvable")
 	}

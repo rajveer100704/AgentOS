@@ -18,6 +18,7 @@ import (
 	"github.com/saivedant169/AegisFlow/internal/evidence"
 	"github.com/saivedant169/AegisFlow/internal/provider"
 	"github.com/saivedant169/AegisFlow/internal/telemetry"
+	"github.com/saivedant169/AegisFlow/internal/toolpolicy"
 	"github.com/saivedant169/AegisFlow/internal/usage"
 	"github.com/saivedant169/AegisFlow/pkg/types"
 )
@@ -268,12 +269,33 @@ func TestDataWithoutATenantNeedsGlobalScope(t *testing.T) {
 	}
 	for _, e := range []struct{ method, path string }{
 		{"POST", "/admin/v1/manifests"}, {"DELETE", "/admin/v1/manifests/m-1"}, {"POST", "/admin/v1/resilience/backup"},
+		{"POST", "/admin/v1/credentials/cred-1/revoke"}, {"POST", "/admin/v1/tickets/tkt-1/revoke"},
 	} {
 		for _, key := range []string{"", "red-admin"} {
 			if code, _ := w.do(e.method, e.path, key, "{}"); code != http.StatusForbidden {
 				t.Errorf("%s %s with key %q: got %d", e.method, e.path, key, code)
 			}
 		}
+	}
+}
+
+// The MCP gateway shares the policy engine, so a rollback changes the rules for the
+// calls of every tenant.
+func TestPolicyRollbackNeedsGlobalScope(t *testing.T) {
+	w := newWorld(t)
+	engine := toolpolicy.NewEngine([]toolpolicy.ToolRule{{Tool: "*", Decision: "allow"}}, "allow")
+	store := toolpolicy.NewPolicyVersionStore(5)
+	store.Snapshot(engine.Rules(), "allow", "initial")
+	engine.ReplaceRules([]toolpolicy.ToolRule{{Tool: "*", Decision: "block"}}, "block")
+	store.Snapshot(engine.Rules(), "block", "reload")
+	w.server.policyVersionProvider = toolpolicy.NewVersionAdminAdapter(store, engine)
+	for _, key := range []string{"", "red-viewer", "red-operator", "blue-admin", "global-viewer"} {
+		if code, _ := w.do("POST", "/admin/v1/policy-versions/1/rollback", key, ""); code != http.StatusForbidden || engine.DefaultDecision() != "block" {
+			t.Errorf("key %q: got %d, and the policy is now %q", key, code, engine.DefaultDecision())
+		}
+	}
+	if code, body := w.do("POST", "/admin/v1/policy-versions/1/rollback", "global", ""); code != http.StatusOK || engine.DefaultDecision() != "allow" {
+		t.Errorf("global scope: got %d %s", code, body)
 	}
 }
 

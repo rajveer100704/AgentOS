@@ -28,7 +28,7 @@ Send an API key as `X-API-Key: <key>` or `Authorization: Bearer <key>`. The sche
 | Server setup: `health`, `metrics`, `providers`, `policies`, `cache`, `rollouts`, `supply-chain`, `policy-versions`, `simulate`, `whoami` | nothing |
 | `usage`, `tenants`, `requests`, `violations`, `analytics`, `alerts`, `budgets`, `cost-recommendations`, `test-action`, `graphql` | any role; covers the key's tenant |
 | `approvals`, `evidence`, `audit` | role `operator`; covers the key's tenant |
-| `credentials`, `tickets`, `manifests`, `traces`, `edge/metrics`, `sessions/{id}/risk`, `actions/{id}/why`, `resilience/backups`, `federation/planes` | role `operator` and a key with `scope: global`, because this data does not say which tenant it belongs to |
+| `credentials`, `tickets`, `manifests`, `traces`, `edge/metrics`, `sessions/{id}/risk`, `actions/{id}/why`, `resilience/backups`, `federation/planes` | role `operator` and a key with `scope: global`, because this data does not say which tenant it belongs to. The same goes for revoking credentials and tickets and for rolling back the policy |
 
 A key with `scope: global` covers all tenants everywhere. No role implies it. An object of another tenant gives the same 404 as one that does not exist.
 

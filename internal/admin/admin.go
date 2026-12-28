@@ -350,7 +350,7 @@ func (s *Server) Router() http.Handler {
 	})
 
 	// Data of all tenants that does not say which tenant it belongs to, so it cannot be
-	// filtered. It needs a key with scope global; no role is enough.
+	// filtered, and changes to it. This needs a key with scope global; no role is enough.
 	r.Group(func(r chi.Router) {
 		r.Use(middleware.RBAC("operator"), middleware.GlobalScope)
 		if s.traceStore != nil {
@@ -371,6 +371,11 @@ func (s *Server) Router() http.Handler {
 		r.Get("/admin/v1/sessions/{id}/risk", s.handleSessionRisk)
 		r.Get("/admin/v1/resilience/backups", s.handleResilienceBackupsList)
 		r.Post("/admin/v1/resilience/backup", s.handleResilienceBackupCreate)
+		// These change what applies to every tenant. A policy rollback takes effect on live
+		// MCP calls at once.
+		r.Post("/admin/v1/credentials/{id}/revoke", s.handleCredentialRevoke)
+		r.Post("/admin/v1/tickets/{id}/revoke", s.handleTicketRevoke)
+		r.Post("/admin/v1/policy-versions/{version}/rollback", s.handlePolicyVersionRollback)
 		if s.federationProvider != nil {
 			r.Get("/admin/v1/federation/planes", s.federationProvider.PlanesHandler)
 		}
@@ -393,9 +398,6 @@ func (s *Server) Router() http.Handler {
 		r.Post("/admin/v1/alerts/{id}/acknowledge", s.alertAcknowledgeHandler)
 		r.Post("/admin/v1/approvals/{id}/approve", s.handleApprovalApprove)
 		r.Post("/admin/v1/approvals/{id}/deny", s.handleApprovalDeny)
-		r.Post("/admin/v1/credentials/{id}/revoke", s.handleCredentialRevoke)
-		r.Post("/admin/v1/tickets/{id}/revoke", s.handleTicketRevoke)
-		r.Post("/admin/v1/policy-versions/{version}/rollback", s.handlePolicyVersionRollback)
 	})
 
 	// Admin — audit integrity verification

@@ -21,9 +21,19 @@ func attempt(tool, id string) *envelope.ActionEnvelope {
 	return env
 }
 
+// authorize does what a gateway does for one attempt.
+func authorize(q *Queue, env *envelope.ActionEnvelope) (*Reservation, string, error) {
+	r, id, err := q.Reserve(env)
+	if r != nil || id != "" || err != nil {
+		return r, id, err
+	}
+	id, err = q.SubmitOnce(env)
+	return nil, id, err
+}
+
 func mustReserve(t *testing.T, q *Queue, env *envelope.ActionEnvelope) *Reservation {
 	t.Helper()
-	r, _, err := q.Authorize(env)
+	r, _, err := authorize(q, env)
 	if err != nil || r == nil {
 		t.Fatalf("no reservation: %v", err)
 	}
@@ -53,7 +63,7 @@ func TestReservationTransitions(t *testing.T) {
 		q := approvedQueue(t)
 		r := mustReserve(t, q, attempt("github.create_pr", "retry-1"))
 		wantStatus(t, q, id, StatusReserved)
-		if other, pending, err := q.Authorize(attempt("github.create_pr", "retry-2")); !errors.Is(err, ErrInFlight) || other != nil || pending != id {
+		if other, pending, err := authorize(q, attempt("github.create_pr", "retry-2")); !errors.Is(err, ErrInFlight) || other != nil || pending != id {
 			t.Fatalf("%s: a second attempt while reserved got %v, %q, %v", name, other, pending, err)
 		}
 		if _, err := q.Consume(attempt("github.create_pr", "retry-2")); !errors.Is(err, ErrNotApproved) {
@@ -68,7 +78,7 @@ func TestReservationTransitions(t *testing.T) {
 		if item.Reviewer != "reviewer" || len(q.History(0)) != 1 {
 			t.Fatalf("%s: the audit trail changed: %+v", name, q.History(0))
 		}
-		again, pending, err := q.Authorize(attempt("github.create_pr", "retry-3"))
+		again, pending, err := authorize(q, attempt("github.create_pr", "retry-3"))
 		if err != nil || (again != nil) != tc.reusable || (pending == "retry-3") == tc.reusable {
 			t.Fatalf("%s: next attempt got %v, %q, %v", name, again, pending, err)
 		}
@@ -81,7 +91,7 @@ func TestStaleReservationCannotAffectItsSuccessor(t *testing.T) {
 	first.Release()
 	second := mustReserve(t, q, testEnv("github.create_pr"))
 	first.Release() // must not free what second holds
-	if _, _, err := q.Authorize(testEnv("github.create_pr")); !errors.Is(err, ErrInFlight) {
+	if _, _, err := authorize(q, testEnv("github.create_pr")); !errors.Is(err, ErrInFlight) {
 		t.Fatalf("got %v", err)
 	}
 	second.Commit()
@@ -97,7 +107,7 @@ func TestReleaseDoesNotOutliveTheExpiry(t *testing.T) {
 	r := mustReserve(t, q, testEnv("a"))
 	time.Sleep(50 * time.Millisecond)
 	r.Release()
-	if again, pending, _ := q.Authorize(attempt("a", "later")); again != nil || pending != "later" {
+	if again, pending, _ := authorize(q, attempt("a", "later")); again != nil || pending != "later" {
 		t.Fatalf("an expired approval was used again: %v, %q", again, pending)
 	}
 	wantStatus(t, q, id, StatusExpired)
@@ -134,7 +144,7 @@ func TestRetryRacingWithApproval(t *testing.T) {
 				defer wg.Done()
 				<-start
 				for j := range 10 {
-					r, pending, err := q.Authorize(attempt("a", fmt.Sprintf("%d-%d", i, j)))
+					r, pending, err := authorize(q, attempt("a", fmt.Sprintf("%d-%d", i, j)))
 					switch {
 					case r != nil:
 						reserved.Add(1) // kept, so that the approval stays in flight
@@ -173,7 +183,7 @@ func TestConcurrentRetriesWithFailuresExecuteOnce(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			for try := 0; try < 200 && executed.Load() == 0; try++ {
-				r, _, err := q.Authorize(testEnv("github.create_pr"))
+				r, _, err := authorize(q, testEnv("github.create_pr"))
 				if err != nil || r == nil {
 					continue
 				}
@@ -208,7 +218,7 @@ func TestDuplicatesDoNotTouchTheExistingApproval(t *testing.T) {
 		StatusApproved: func(q *Queue) { q.Approve(id, "reviewer", "ok") },
 		StatusReserved: func(q *Queue) {
 			q.Approve(id, "reviewer", "ok")
-			q.Authorize(testEnv("a"))
+			authorize(q, testEnv("a"))
 		},
 		StatusDenied: func(q *Queue) { q.Deny(id, "reviewer", "no") },
 		StatusConsumed: func(q *Queue) {
@@ -288,6 +298,24 @@ func TestReadersNeverSeeAnItemChange(t *testing.T) {
 	q.Approve(id, "reviewer", "ok")
 	if seen.Status != StatusPending || seen.Reviewer != "" {
 		t.Fatalf("an item that was handed out changed: %+v", seen)
+	}
+}
+
+func TestSubmittedActionIsACopy(t *testing.T) {
+	q := NewQueue(10)
+	env := testEnv("a")
+	env.Parameters = map[string]any{"pr": 1}
+	id, _ := q.Submit(env)
+	env.Target, env.EvidenceHash, env.Parameters["pr"] = "swapped", "late", 2
+	item, _ := q.Get(id)
+	if item.Envelope.Target != "repo/main" || item.Envelope.EvidenceHash != "" || item.Envelope.Parameters["pr"] != 1 {
+		t.Fatalf("the caller changed what reviewers see: %+v", item.Envelope)
+	}
+	if _, err := q.Approve(id, "reviewer", "ok"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := q.Consume(env); !errors.Is(err, ErrNotApproved) {
+		t.Fatalf("the approval covers an action that nobody reviewed: %v", err)
 	}
 }
 

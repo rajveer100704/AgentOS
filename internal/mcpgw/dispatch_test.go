@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -212,6 +213,46 @@ func TestConcurrentDispatchRunsAnApprovedCallOnce(t *testing.T) {
 		t.Fatalf("executed %d times, %d requests pending", executed.Load(), len(l.q.Pending()))
 	}
 	l.wantStatus(approval.StatusConsumed)
+}
+
+// Reviewers may list a request at any moment, also right when it appears. Run with -race.
+func TestReviewersSeeACompleteRequest(t *testing.T) {
+	const calls = 200
+	q, ev := approval.NewQueue(calls), evidence.NewSessionChain("s")
+	gw := NewGateway(toolpolicy.NewEngine(nil, "review"), ev, q, nil)
+	done := make(chan struct{})
+	var reader sync.WaitGroup
+	reader.Add(1)
+	go func() {
+		defer reader.Done()
+		for {
+			for _, item := range q.Pending() {
+				if _, err := json.Marshal(item); err != nil || item.Envelope.EvidenceHash == "" {
+					t.Errorf("incomplete request: %+v, %v", item.Envelope, err)
+					return
+				}
+			}
+			select {
+			case <-done:
+				return
+			default:
+			}
+		}
+	}()
+	for i := range calls {
+		wantCode(t, "request", callAs(gw, alice, "tool-"+strconv.Itoa(i)), codeApprovalRequired)
+	}
+	close(done)
+	reader.Wait()
+}
+
+func TestNoRequestWithoutEvidence(t *testing.T) {
+	q := approval.NewQueue(5)
+	gw := NewGateway(toolpolicy.NewEngine(nil, "review"), failingRecorder{}, q, nil)
+	wantCode(t, "evidence failure", callAs(gw, alice, "x"), codeUnavailable)
+	if n := len(q.Pending()); n != 0 {
+		t.Fatalf("%d requests without evidence", n)
+	}
 }
 
 // --- progress tokens ---

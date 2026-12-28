@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"path"
@@ -54,6 +55,11 @@ const (
 	codeUnavailable      = -32005 // governance could not do its job, so nothing ran
 	codeInFlight         = -32006 // the same approved call is being carried out right now
 	codeOutcomeUnknown   = -32007 // the approved call was sent, but may or may not have run
+)
+
+const (
+	sseKeepAlive    = 25 * time.Second
+	sseWriteTimeout = 15 * time.Second
 )
 
 // ToolCallParams represents the parameters for a tools/call request.
@@ -183,8 +189,7 @@ func (g *Gateway) handleDirectMessage(w http.ResponseWriter, r *http.Request) {
 // with the URL the client should POST JSON-RPC messages to, then keeps the
 // connection open and streams responses back as "message" events.
 func (g *Gateway) handleSSE(w http.ResponseWriter, r *http.Request) {
-	flusher, ok := w.(http.Flusher)
-	if !ok {
+	if _, ok := w.(http.Flusher); !ok {
 		http.Error(w, "streaming not supported", http.StatusInternalServerError)
 		return
 	}
@@ -205,14 +210,32 @@ func (g *Gateway) handleSSE(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Connection", "keep-alive")
 
+	// The server's timeouts are for ordinary requests and would cut the stream while an
+	// approval is still pending. Each write gets its own deadline instead. A writer
+	// without deadlines has no timeouts to lift, so these errors do not matter.
+	stream := http.NewResponseController(w)
+	_ = stream.SetReadDeadline(time.Time{})
+	write := func(text string) error {
+		_ = stream.SetWriteDeadline(time.Now().Add(sseWriteTimeout))
+		if _, err := io.WriteString(w, text); err != nil {
+			return err
+		}
+		return stream.Flush()
+	}
+
 	// Send the endpoint event so the client knows where to POST.
 	endpointURL := fmt.Sprintf("/mcp/session/%s", session.ID)
 	evt := SSEEvent{Event: "endpoint", Data: endpointURL}
-	fmt.Fprint(w, evt.Format())
-	flusher.Flush()
+	if write(evt.Format()) != nil {
+		return
+	}
 
-	// Keep the connection open, forwarding events until the client disconnects.
+	// Keep the connection open, forwarding events until the client disconnects. A failed
+	// write ends the session, so that no call runs whose result cannot be delivered. The
+	// keep-alive comments find a dead connection when there are no events.
 	ctx := r.Context()
+	keepAlive := time.NewTicker(sseKeepAlive)
+	defer keepAlive.Stop()
 	for {
 		select {
 		case <-ctx.Done():
@@ -220,8 +243,13 @@ func (g *Gateway) handleSSE(w http.ResponseWriter, r *http.Request) {
 		case <-session.Done:
 			return
 		case ev := <-session.Events:
-			fmt.Fprint(w, ev.Format())
-			flusher.Flush()
+			if write(ev.Format()) != nil {
+				return
+			}
+		case <-keepAlive.C:
+			if write(": keep-alive\n\n") != nil {
+				return
+			}
 		}
 	}
 }
@@ -371,14 +399,15 @@ func (g *Gateway) processToolCall(caller identity, sessionID string, req *JSONRP
 	}
 
 	// Reserve the approval before recording, so the evidence shows why the call went
-	// ahead. Reserving, or else asking for approval, is one atomic step.
+	// ahead. Request one only after recording: reviewers then see the evidence hash, and
+	// an action without evidence is not put before them.
 	var (
 		reserved  *approval.Reservation
 		pendingID string
 		queueErr  error
 	)
 	if decision == envelope.DecisionReview && !unidentified && g.approvals != nil {
-		reserved, pendingID, queueErr = g.approvals.Authorize(env)
+		reserved, pendingID, queueErr = g.approvals.Reserve(env)
 		if reserved != nil {
 			// If anything below forgets to finish the reservation, or panics, the
 			// approval is spent and not reusable.
@@ -396,6 +425,10 @@ func (g *Gateway) processToolCall(caller identity, sessionID string, req *JSONRP
 			log.Printf("[mcpgw] evidence for %q was not recorded: %v", params.Name, err)
 			return fail(codeUnavailable, "evidence could not be recorded; the tool was not called: "+params.Name)
 		}
+	}
+	if decision == envelope.DecisionReview && !unidentified && g.approvals != nil &&
+		reserved == nil && pendingID == "" && queueErr == nil {
+		pendingID, queueErr = g.approvals.SubmitOnce(env)
 	}
 
 	switch {

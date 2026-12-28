@@ -1019,7 +1019,7 @@ func TestCredentialRevokeEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/credentials/cred-1/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1031,7 +1031,7 @@ func TestCredentialRevokeNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/credentials/nonexistent/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1209,7 +1209,7 @@ func TestTicketRevokeEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/tickets/tkt-1/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1348,7 +1348,7 @@ func TestPolicyVersionRollbackEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/policy-versions/1/rollback", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
