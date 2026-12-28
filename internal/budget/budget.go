@@ -9,9 +9,12 @@ import (
 type SpendScope struct {
 	Scope   string // "global", "tenant", "tenant_model"
 	ScopeID string // "global", "premium", "premium:gpt-4o"
-	Limit   float64
-	AlertAt int // percentage
-	WarnAt  int // percentage
+	// TenantID is the tenant the scope belongs to, or "" for the global one. It is not
+	// derived from ScopeID, because a tenant ID may itself contain a colon.
+	TenantID string
+	Limit    float64
+	AlertAt  int // percentage
+	WarnAt   int // percentage
 }
 
 type SpendStatus struct {

@@ -3,6 +3,7 @@ package admin
 import (
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -13,6 +14,8 @@ import (
 	chimw "github.com/go-chi/chi/v5/middleware"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 
+	"github.com/saivedant169/AegisFlow/internal/approval"
+	"github.com/saivedant169/AegisFlow/internal/authz"
 	"github.com/saivedant169/AegisFlow/internal/cache"
 	"github.com/saivedant169/AegisFlow/internal/config"
 	"github.com/saivedant169/AegisFlow/internal/envelope"
@@ -26,19 +29,22 @@ import (
 // AnalyticsProvider is the interface consumed by the admin API to avoid an
 // import cycle with the analytics package. Use analytics.NewAdminAdapter to
 // wrap a *Collector + *AlertManager so it satisfies this interface.
+//
+// Here and below, a method that takes an authz.Caller returns only what that caller
+// may see. Handlers must pass middleware.CallerFromContext, never a made-up caller.
 type AnalyticsProvider interface {
-	RealtimeSummary() map[string]interface{}
-	RecentAlerts(limit int) interface{}
+	RealtimeSummary(caller authz.Caller) map[string]interface{}
+	RecentAlerts(caller authz.Caller, limit int) interface{}
 	AcknowledgeAlert(id string) bool
-	Dimensions() []string
+	Dimensions(caller authz.Caller) []string
 }
 
 // BudgetProvider is the interface consumed by the admin API to avoid an import
 // cycle with the budget package. Use budget.NewAdminAdapter to wrap a
 // *budget.Manager so it satisfies this interface.
 type BudgetProvider interface {
-	AllStatuses() interface{}
-	ForecastAll() interface{}
+	AllStatuses(caller authz.Caller) interface{}
+	ForecastAll(caller authz.Caller) interface{}
 }
 
 // AuditProvider is the interface consumed by the admin API to avoid an import
@@ -63,18 +69,18 @@ type FederationProvider interface {
 // import cycle with the costopt package. Use costopt.NewAdminAdapter to
 // wrap a *costopt.Engine so it satisfies this interface.
 type CostOptProvider interface {
-	Recommendations() interface{}
+	Recommendations(caller authz.Caller) interface{}
 }
 
 // ApprovalProvider is the interface consumed by the admin API to avoid an
-// import cycle with the approval package. Use approval.NewAdminAdapter to
+// dependency on the queue's types. Use approval.NewAdminAdapter to
 // wrap a *approval.Queue so it satisfies this interface.
 type ApprovalProvider interface {
-	Pending() interface{}
-	History(limit int) interface{}
-	Get(id string) (interface{}, error)
-	Approve(id, reviewer, comment string) (interface{}, error)
-	Deny(id, reviewer, comment string) (interface{}, error)
+	Pending(caller authz.Caller) interface{}
+	History(caller authz.Caller, limit int) interface{}
+	Get(caller authz.Caller, id string) (interface{}, error)
+	Approve(caller authz.Caller, id, comment string) (interface{}, error)
+	Deny(caller authz.Caller, id, comment string) (interface{}, error)
 	Submit(env interface{}) (string, error)
 }
 
@@ -94,11 +100,11 @@ type CredentialProvider interface {
 // import cycle with the evidence package. Implementations provide session
 // evidence chain export and verification.
 type EvidenceProvider interface {
-	ExportSession(sessionID string) (interface{}, error)
-	VerifySession(sessionID string) (interface{}, error)
-	ListSessions() interface{}
-	RenderReport(sessionID string) (string, error)
-	RenderHTMLReport(sessionID string) (string, error)
+	ExportSession(caller authz.Caller, sessionID string) (interface{}, error)
+	VerifySession(caller authz.Caller, sessionID string) (interface{}, error)
+	ListSessions(caller authz.Caller) interface{}
+	RenderReport(caller authz.Caller, sessionID string) (string, error)
+	RenderHTMLReport(caller authz.Caller, sessionID string) (string, error)
 }
 
 // CapabilityProvider is the interface consumed by the admin API to avoid an
@@ -286,72 +292,95 @@ func (s *Server) Router() http.Handler {
 	r.Get("/dashboard", s.dashboardHandler)
 	r.Get("/", s.dashboardHandler)
 
-	// Read-only endpoints — accessible without API key on admin port.
-	// The admin port (8081) should not be publicly exposed. These endpoints
-	// are open so the embedded dashboard can fetch data without auth.
-	r.Get("/admin/v1/usage", s.usageHandler)
+	// Open — how this server is set up. Nothing here belongs to a tenant. The admin
+	// port should still not be reachable from outside.
 	r.Get("/admin/v1/providers", s.providersHandler)
-	r.Get("/admin/v1/tenants", s.tenantsHandler)
 	r.Get("/admin/v1/policies", s.policiesHandler)
-	r.Get("/admin/v1/requests", s.requestLog.ServeHTTP)
-	if s.traceStore != nil {
-		th := NewTraceHandler(s.traceStore)
-		r.Get("/admin/v1/traces", th.ListTraces)
-		r.Get("/admin/v1/traces/stats", th.TraceStats)
-		r.Get("/admin/v1/edge/metrics", th.EdgeMetrics)
-	}
-	r.Get("/admin/v1/violations", s.violationsHandler)
 	r.Get("/admin/v1/cache", s.cacheHandler)
-	r.Get("/admin/v1/analytics", s.analyticsHandler)
-	r.Get("/admin/v1/analytics/realtime", s.analyticsRealtimeHandler)
-	r.Get("/admin/v1/alerts", s.alertsHandler)
-	r.Get("/admin/v1/budgets", s.budgetsHandler)
-	r.Get("/admin/v1/cost-recommendations", s.handleCostRecommendations)
 	r.Get("/admin/v1/rollouts", s.rolloutsListHandler)
 	r.Get("/admin/v1/rollouts/{id}", s.rolloutGetHandler)
 	r.Get("/admin/v1/whoami", s.whoamiHandler)
-	r.Get("/admin/v1/approvals", s.handleApprovalsPending)
-	r.Get("/admin/v1/approvals/history", s.handleApprovalsHistory)
-	r.Get("/admin/v1/approvals/{id}", s.handleApprovalGet)
-	r.Get("/admin/v1/credentials", s.handleCredentialsList)
-	r.Get("/admin/v1/tickets", s.handleTicketsList)
-	r.Get("/admin/v1/tickets/{id}/verify", s.handleTicketVerify)
-	r.Get("/admin/v1/evidence/sessions", s.handleEvidenceSessions)
-	r.Get("/admin/v1/evidence/sessions/{id}/export", s.handleEvidenceExport)
-	r.Post("/admin/v1/evidence/sessions/{id}/verify", s.handleEvidenceVerify)
-	r.Get("/admin/v1/evidence/sessions/{id}/report", s.handleEvidenceReport)
-	r.Get("/admin/v1/evidence/sessions/{id}/report.html", s.handleEvidenceReportHTML)
-	r.Post("/admin/v1/test-action", s.handleTestAction)
 	r.Post("/admin/v1/simulate", s.handleSimulate)
-	r.Get("/admin/v1/actions/{id}/why", s.handleActionWhy)
-	r.Get("/admin/v1/manifests", s.handleManifestList)
-	r.Get("/admin/v1/manifests/{id}", s.handleManifestGet)
-	r.Get("/admin/v1/manifests/{id}/drift", s.handleManifestDrift)
-	r.Post("/admin/v1/manifests", s.handleManifestCreate)
-	r.Delete("/admin/v1/manifests/{id}", s.handleManifestDeactivate)
 	r.Get("/admin/v1/supply-chain", s.handleSupplyChain)
-	r.Get("/admin/v1/sessions/{id}/risk", s.handleSessionRisk)
 	r.Get("/admin/v1/policy-versions", s.handlePolicyVersionsList)
 	r.Get("/admin/v1/policy-versions/current", s.handlePolicyVersionCurrent)
 	r.Get("/admin/v1/policy-versions/{version}", s.handlePolicyVersionGet)
 	r.Get("/admin/v1/health/detailed", s.handleHealthDetailed)
 	r.Get("/admin/v1/resilience/degradation", s.handleResilienceDegradation)
-	r.Get("/admin/v1/resilience/backups", s.handleResilienceBackupsList)
 	r.Get("/admin/v1/resilience/retention", s.handleResilienceRetention)
-	r.Post("/admin/v1/resilience/backup", s.handleResilienceBackupCreate)
-	// GraphQL endpoint (reuses the same provider interfaces as REST)
-	if s.cfg.Admin.GraphQL.Enabled {
-		schema, err := s.buildSchema()
-		if err == nil {
-			r.Post("/admin/v1/graphql", s.graphqlHandler(schema))
-		}
-	}
 
+	// Tenant data — any role. The handlers return what callerOf(r) may see: its own
+	// tenant's data, or everything for a key with scope global.
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.RBAC("viewer"))
+		r.Get("/admin/v1/usage", s.usageHandler)
+		r.Get("/admin/v1/tenants", s.tenantsHandler)
+		r.Get("/admin/v1/requests", s.requestsHandler)
+		r.Get("/admin/v1/violations", s.violationsHandler)
+		r.Get("/admin/v1/analytics", s.analyticsHandler)
+		r.Get("/admin/v1/analytics/realtime", s.analyticsRealtimeHandler)
+		r.Get("/admin/v1/alerts", s.alertsHandler)
+		r.Get("/admin/v1/budgets", s.budgetsHandler)
+		r.Get("/admin/v1/cost-recommendations", s.handleCostRecommendations)
+		r.Post("/admin/v1/test-action", s.handleTestAction)
+
+		// GraphQL reuses the same providers. Its resolvers apply the rules of the
+		// matching REST endpoints, including the role for each mutation.
+		if s.cfg.Admin.GraphQL.Enabled {
+			schema, err := s.buildSchema()
+			if err == nil {
+				r.Post("/admin/v1/graphql", s.graphqlHandler(schema))
+			}
+		}
+	})
+
+	// Tenant data that shows what agents did, with arguments. Agents hold viewer keys,
+	// so this needs an operator.
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.RBAC("operator"))
+		r.Get("/admin/v1/approvals", s.handleApprovalsPending)
+		r.Get("/admin/v1/approvals/history", s.handleApprovalsHistory)
+		r.Get("/admin/v1/approvals/{id}", s.handleApprovalGet)
+		r.Get("/admin/v1/evidence/sessions", s.handleEvidenceSessions)
+		r.Get("/admin/v1/evidence/sessions/{id}/export", s.handleEvidenceExport)
+		r.Post("/admin/v1/evidence/sessions/{id}/verify", s.handleEvidenceVerify)
+		r.Get("/admin/v1/evidence/sessions/{id}/report", s.handleEvidenceReport)
+		r.Get("/admin/v1/evidence/sessions/{id}/report.html", s.handleEvidenceReportHTML)
+		r.Get("/admin/v1/audit", s.auditHandler)
+	})
+
+	// Data of all tenants that does not say which tenant it belongs to, so it cannot be
+	// filtered. It needs a key with scope global; no role is enough.
+	r.Group(func(r chi.Router) {
+		r.Use(middleware.RBAC("operator"), middleware.GlobalScope)
+		if s.traceStore != nil {
+			th := NewTraceHandler(s.traceStore)
+			r.Get("/admin/v1/traces", th.ListTraces)
+			r.Get("/admin/v1/traces/stats", th.TraceStats)
+			r.Get("/admin/v1/edge/metrics", th.EdgeMetrics)
+		}
+		r.Get("/admin/v1/credentials", s.handleCredentialsList)
+		r.Get("/admin/v1/tickets", s.handleTicketsList)
+		r.Get("/admin/v1/tickets/{id}/verify", s.handleTicketVerify)
+		r.Get("/admin/v1/actions/{id}/why", s.handleActionWhy)
+		r.Get("/admin/v1/manifests", s.handleManifestList)
+		r.Get("/admin/v1/manifests/{id}", s.handleManifestGet)
+		r.Get("/admin/v1/manifests/{id}/drift", s.handleManifestDrift)
+		r.Post("/admin/v1/manifests", s.handleManifestCreate)
+		r.Delete("/admin/v1/manifests/{id}", s.handleManifestDeactivate)
+		r.Get("/admin/v1/sessions/{id}/risk", s.handleSessionRisk)
+		r.Get("/admin/v1/resilience/backups", s.handleResilienceBackupsList)
+		r.Post("/admin/v1/resilience/backup", s.handleResilienceBackupCreate)
+		if s.federationProvider != nil {
+			r.Get("/admin/v1/federation/planes", s.federationProvider.PlanesHandler)
+		}
+	})
+
+	// Federation — data planes authenticate with their own tokens.
 	if s.federationProvider != nil {
 		r.Get("/admin/v1/federation/config", s.federationProvider.ConfigHandler)
 		r.Post("/admin/v1/federation/metrics", s.federationProvider.MetricsHandler)
 		r.Post("/admin/v1/federation/status", s.federationProvider.StatusHandler)
-		r.Get("/admin/v1/federation/planes", s.federationProvider.PlanesHandler)
 	}
 
 	// Operator — state changes (requires operator or admin role)
@@ -367,7 +396,6 @@ func (s *Server) Router() http.Handler {
 		r.Post("/admin/v1/credentials/{id}/revoke", s.handleCredentialRevoke)
 		r.Post("/admin/v1/tickets/{id}/revoke", s.handleTicketRevoke)
 		r.Post("/admin/v1/policy-versions/{version}/rollback", s.handlePolicyVersionRollback)
-		r.Get("/admin/v1/audit", s.auditHandler)
 	})
 
 	// Admin — audit integrity verification
@@ -377,6 +405,36 @@ func (s *Server) Router() http.Handler {
 	})
 
 	return r
+}
+
+func callerOf(r *http.Request) authz.Caller { return middleware.CallerFromContext(r.Context()) }
+
+// visibleUsage returns the usage of the tenants that the caller may see.
+func (s *Server) visibleUsage(caller authz.Caller) map[string]*usage.TenantUsage {
+	all := s.tracker.GetAllUsage()
+	for tenant := range all {
+		if !caller.CanAccess(tenant) {
+			delete(all, tenant) // the map is a copy
+		}
+	}
+	return all
+}
+
+// auditTenant returns the tenant filter for an audit query, or false if the caller asked
+// for a tenant it may not see. An empty filter, meaning all, is only for global callers.
+func auditTenant(caller authz.Caller, requested string) (string, bool) {
+	if caller.Global && caller.Authenticated() {
+		return requested, true
+	}
+	if requested == "" {
+		requested = caller.TenantID
+	}
+	return requested, caller.CanAccess(requested)
+}
+
+func (s *Server) requestsHandler(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(s.requestLog.RecentFor(callerOf(r), 50))
 }
 
 func (s *Server) GetRequestLog() *RequestLog {
@@ -398,7 +456,7 @@ func (s *Server) healthHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) usageHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.tracker.GetAllUsage())
+	json.NewEncoder(w).Encode(s.visibleUsage(callerOf(r)))
 }
 
 func (s *Server) providersHandler(w http.ResponseWriter, r *http.Request) {
@@ -446,7 +504,11 @@ func (s *Server) tenantsHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	var tenants []tenantInfo
+	caller := callerOf(r)
 	for _, t := range s.cfg.Tenants {
+		if !caller.CanAccess(t.ID) {
+			continue
+		}
 		tenants = append(tenants, tenantInfo{
 			ID:                t.ID,
 			Name:              t.Name,
@@ -491,7 +553,7 @@ func (s *Server) policiesHandler(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) violationsHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.requestLog.RecentViolations(100))
+	json.NewEncoder(w).Encode(s.requestLog.ViolationsFor(callerOf(r), 100))
 }
 
 func (s *Server) cacheHandler(w http.ResponseWriter, r *http.Request) {
@@ -653,8 +715,8 @@ func (s *Server) budgetsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	json.NewEncoder(w).Encode(map[string]interface{}{
-		"statuses":  s.budgetProvider.AllStatuses(),
-		"forecasts": s.budgetProvider.ForecastAll(),
+		"statuses":  s.budgetProvider.AllStatuses(callerOf(r)),
+		"forecasts": s.budgetProvider.ForecastAll(callerOf(r)),
 	})
 }
 
@@ -666,7 +728,7 @@ func (s *Server) handleCostRecommendations(w http.ResponseWriter, r *http.Reques
 		json.NewEncoder(w).Encode(map[string]interface{}{"recommendations": []interface{}{}})
 		return
 	}
-	recs := s.costOptProvider.Recommendations()
+	recs := s.costOptProvider.Recommendations(callerOf(r))
 	json.NewEncoder(w).Encode(map[string]interface{}{"recommendations": recs})
 }
 
@@ -684,8 +746,8 @@ func (s *Server) analyticsHandler(w http.ResponseWriter, r *http.Request) {
 	if s.analyticsUnavailable(w) {
 		return
 	}
-	dims := s.analyticsProvider.Dimensions()
-	summary := s.analyticsProvider.RealtimeSummary()
+	dims := s.analyticsProvider.Dimensions(callerOf(r))
+	summary := s.analyticsProvider.RealtimeSummary(callerOf(r))
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(map[string]interface{}{
 		"dimensions": dims,
@@ -698,7 +760,7 @@ func (s *Server) analyticsRealtimeHandler(w http.ResponseWriter, r *http.Request
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.analyticsProvider.RealtimeSummary())
+	json.NewEncoder(w).Encode(s.analyticsProvider.RealtimeSummary(callerOf(r)))
 }
 
 func (s *Server) alertsHandler(w http.ResponseWriter, r *http.Request) {
@@ -706,7 +768,7 @@ func (s *Server) alertsHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.analyticsProvider.RecentAlerts(100))
+	json.NewEncoder(w).Encode(s.analyticsProvider.RecentAlerts(callerOf(r), 100))
 }
 
 func (s *Server) alertAcknowledgeHandler(w http.ResponseWriter, r *http.Request) {
@@ -733,7 +795,11 @@ func (s *Server) auditHandler(w http.ResponseWriter, r *http.Request) {
 	actor := r.URL.Query().Get("actor")
 	actorRole := r.URL.Query().Get("actor_role")
 	action := r.URL.Query().Get("action")
-	tenantID := r.URL.Query().Get("tenant_id")
+	tenantID, ok := auditTenant(callerOf(r), r.URL.Query().Get("tenant_id"))
+	if !ok {
+		writeAPIError(w, http.StatusForbidden, "forbidden", "no access to the audit log of this tenant")
+		return
+	}
 	limit := 100 // default
 	result, err := s.auditProvider.Query(actor, actorRole, action, tenantID, limit)
 	if err != nil {
@@ -788,7 +854,7 @@ func (s *Server) handleEvidenceSessions(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(s.evidenceProvider.ListSessions())
+	json.NewEncoder(w).Encode(s.evidenceProvider.ListSessions(callerOf(r)))
 }
 
 func (s *Server) handleEvidenceExport(w http.ResponseWriter, r *http.Request) {
@@ -796,7 +862,7 @@ func (s *Server) handleEvidenceExport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	result, err := s.evidenceProvider.ExportSession(id)
+	result, err := s.evidenceProvider.ExportSession(callerOf(r), id)
 	if err != nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 		return
@@ -810,7 +876,7 @@ func (s *Server) handleEvidenceVerify(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := chi.URLParam(r, "id")
-	result, err := s.evidenceProvider.VerifySession(id)
+	result, err := s.evidenceProvider.VerifySession(callerOf(r), id)
 	if err != nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 		return
@@ -824,7 +890,7 @@ func (s *Server) handleEvidenceReport(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	sessionID := chi.URLParam(r, "id")
-	report, err := s.evidenceProvider.RenderReport(sessionID)
+	report, err := s.evidenceProvider.RenderReport(callerOf(r), sessionID)
 	if err != nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 		return
@@ -838,7 +904,7 @@ func (s *Server) handleEvidenceReportHTML(w http.ResponseWriter, r *http.Request
 		return
 	}
 	sessionID := chi.URLParam(r, "id")
-	report, err := s.evidenceProvider.RenderHTMLReport(sessionID)
+	report, err := s.evidenceProvider.RenderHTMLReport(callerOf(r), sessionID)
 	if err != nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 		return
@@ -880,7 +946,7 @@ func (s *Server) handleApprovalsPending(w http.ResponseWriter, r *http.Request) 
 		json.NewEncoder(w).Encode(map[string]interface{}{"pending": []interface{}{}})
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"pending": s.approvalProvider.Pending()})
+	json.NewEncoder(w).Encode(map[string]interface{}{"pending": s.approvalProvider.Pending(callerOf(r))})
 }
 
 func (s *Server) handleApprovalsHistory(w http.ResponseWriter, r *http.Request) {
@@ -889,7 +955,7 @@ func (s *Server) handleApprovalsHistory(w http.ResponseWriter, r *http.Request) 
 		json.NewEncoder(w).Encode(map[string]interface{}{"history": []interface{}{}})
 		return
 	}
-	json.NewEncoder(w).Encode(map[string]interface{}{"history": s.approvalProvider.History(100)})
+	json.NewEncoder(w).Encode(map[string]interface{}{"history": s.approvalProvider.History(callerOf(r), 100)})
 }
 
 func (s *Server) handleApprovalGet(w http.ResponseWriter, r *http.Request) {
@@ -898,7 +964,7 @@ func (s *Server) handleApprovalGet(w http.ResponseWriter, r *http.Request) {
 		writeAPIError(w, http.StatusNotFound, "not_found", "not found")
 		return
 	}
-	item, err := s.approvalProvider.Get(id)
+	item, err := s.approvalProvider.Get(callerOf(r), id)
 	if err != nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
 		return
@@ -907,58 +973,65 @@ func (s *Server) handleApprovalGet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(item)
 }
 
-// reviewerName prefers the authenticated principal over the name in the request
-// body, which the caller can set to anything.
-func reviewerName(r *http.Request, claimed string) string {
-	if principal := middleware.PrincipalFromContext(r.Context()); principal != "" {
-		return principal
-	}
-	if claimed != "" {
-		return claimed
-	}
-	return "admin"
-}
-
 func (s *Server) handleApprovalApprove(w http.ResponseWriter, r *http.Request) {
-	id := chi.URLParam(r, "id")
-	if s.approvalProvider == nil {
-		writeAPIError(w, http.StatusNotFound, "not_found", "approvals not enabled")
-		return
-	}
-	var body struct {
-		Reviewer string `json:"reviewer"`
-		Comment  string `json:"comment"`
-	}
-	json.NewDecoder(r.Body).Decode(&body)
-	body.Reviewer = reviewerName(r, body.Reviewer)
-	item, err := s.approvalProvider.Approve(id, body.Reviewer, body.Comment)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(item)
+	s.decideApproval(w, r, "approve", ApprovalProvider.Approve)
 }
 
 func (s *Server) handleApprovalDeny(w http.ResponseWriter, r *http.Request) {
+	s.decideApproval(w, r, "deny", ApprovalProvider.Deny)
+}
+
+// decideApproval records a decision under the name of the authenticated principal. A
+// "reviewer" in the request body is ignored: the caller can set it to anything.
+func (s *Server) decideApproval(w http.ResponseWriter, r *http.Request, verb string, decide func(ApprovalProvider, authz.Caller, string, string) (interface{}, error)) {
 	id := chi.URLParam(r, "id")
 	if s.approvalProvider == nil {
 		writeAPIError(w, http.StatusNotFound, "not_found", "approvals not enabled")
 		return
 	}
-	var body struct {
-		Reviewer string `json:"reviewer"`
-		Comment  string `json:"comment"`
-	}
-	json.NewDecoder(r.Body).Decode(&body)
-	body.Reviewer = reviewerName(r, body.Reviewer)
-	item, err := s.approvalProvider.Deny(id, body.Reviewer, body.Comment)
-	if err != nil {
-		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
+	caller := callerOf(r)
+	if caller.Principal == "" {
+		s.audit(caller, "approval."+verb+"_refused", id, caller.TenantID)
+		writeAPIError(w, http.StatusForbidden, "forbidden", "a decision needs an API key bound to a principal")
 		return
 	}
+	var body struct {
+		Comment string `json:"comment"`
+	}
+	json.NewDecoder(r.Body).Decode(&body)
+	item, err := decide(s.approvalProvider, caller, id, body.Comment)
+	if err != nil {
+		s.audit(caller, "approval."+verb+"_refused", id, caller.TenantID)
+		switch {
+		case errors.Is(err, approval.ErrNotFound):
+			writeAPIError(w, http.StatusNotFound, "not_found", err.Error())
+		case errors.Is(err, approval.ErrSelfApproval), errors.Is(err, approval.ErrNoReviewer):
+			writeAPIError(w, http.StatusForbidden, "forbidden", err.Error())
+		default:
+			writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
+		}
+		return
+	}
+	tenant := caller.TenantID
+	if decided, ok := item.(*approval.ApprovalItem); ok {
+		tenant = decided.Envelope.Actor.TenantID // differs for a reviewer with global scope
+	}
+	s.audit(caller, "approval."+verb, id, tenant)
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(item)
+}
+
+// audit adds an entry about an approval to the hash-chained audit log.
+func (s *Server) audit(caller authz.Caller, action, approvalID, tenantID string) {
+	if s.auditProvider == nil {
+		return
+	}
+	actor := caller.Principal
+	if actor == "" {
+		actor = "(key without principal)"
+	}
+	detail, _ := json.Marshal(map[string]string{"reviewer_tenant": caller.TenantID})
+	s.auditProvider.Log(actor, caller.Role, action, "approval:"+approvalID, string(detail), tenantID, "")
 }
 
 // --- Test Action handler ---
@@ -1004,7 +1077,7 @@ func (s *Server) handleTestAction(w http.ResponseWriter, r *http.Request) {
 		Type:      "agent",
 		ID:        "agentctl-test",
 		SessionID: "test-session",
-		TenantID:  "test-tenant",
+		TenantID:  callerOf(r).TenantID, // the reviewers of this tenant will see it
 	}
 	env := envelope.NewEnvelope(actor, "test-action", envelope.Protocol(req.Protocol), req.Tool, req.Target, cap)
 	for k, v := range req.Params {
@@ -1040,6 +1113,12 @@ func (s *Server) handleTestAction(w http.ResponseWriter, r *http.Request) {
 		resp.Message = "Action requires human review"
 		if s.approvalProvider != nil {
 			id, err := s.approvalProvider.Submit(env)
+			var duplicate *approval.DuplicateError
+			if errors.As(err, &duplicate) {
+				s.audit(callerOf(r), "approval.duplicate_refused", duplicate.ExistingID, actor.TenantID)
+				writeAPIError(w, http.StatusConflict, "approval_exists", "this exact action already has an approval: "+duplicate.ExistingID)
+				return
+			}
 			if err != nil {
 				writeAPIError(w, http.StatusServiceUnavailable, "approval_unavailable", "action requires review but was not queued: "+err.Error())
 				return
@@ -1061,7 +1140,7 @@ func (s *Server) handleTestAction(w http.ResponseWriter, r *http.Request) {
 	// Record in audit log
 	if s.auditProvider != nil {
 		detail := fmt.Sprintf(`{"tool":"%s","target":"%s","capability":"%s","decision":"%s"}`, req.Tool, req.Target, req.Capability, decision)
-		s.auditProvider.Log("agent", "agent", "test-action."+decision, "tool:"+req.Tool, detail, "test-tenant", "")
+		s.auditProvider.Log("agent", "agent", "test-action."+decision, "tool:"+req.Tool, detail, actor.TenantID, "")
 	}
 
 	w.Header().Set("Content-Type", "application/json")

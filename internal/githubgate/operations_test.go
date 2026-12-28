@@ -70,11 +70,14 @@ func TestClassifyDeleteOps(t *testing.T) {
 }
 
 func TestClassifyUnknownOp(t *testing.T) {
-	cap, risk := ClassifyOperation("some_unknown_operation")
-	if cap != envelope.CapWrite {
-		t.Errorf("ClassifyOperation(unknown) capability = %q, want %q", cap, envelope.CapWrite)
-	}
-	if risk != RiskMedium {
-		t.Errorf("ClassifyOperation(unknown) risk = %q, want %q", risk, RiskMedium)
+	// A name that looks like a read, or like a known operation, proves nothing.
+	for _, op := range []string{"some_unknown_operation", "get_and_delete_repo", "list_repos ", "LIST_REPOS"} {
+		cap, risk := ClassifyOperation(op)
+		if cap != envelope.CapUnknown {
+			t.Errorf("ClassifyOperation(%q) capability = %q, want %q", op, cap, envelope.CapUnknown)
+		}
+		if risk != RiskMedium {
+			t.Errorf("ClassifyOperation(%q) risk = %q, want %q", op, risk, RiskMedium)
+		}
 	}
 }

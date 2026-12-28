@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -83,7 +84,7 @@ func TestSSEToolCallViaSession(t *testing.T) {
 	defer upstream.Close()
 
 	gw := NewGateway(engine, nil, nil, []UpstreamConfig{
-		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}},
+		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}, Capabilities: readsRepos},
 	})
 
 	srv := httptest.NewServer(gw)
@@ -106,7 +107,7 @@ func TestSSEToolCallViaSession(t *testing.T) {
 		Method:  "tools/call",
 		Params:  json.RawMessage(`{"name":"github.list_repos","arguments":{"org":"test"}}`),
 	})
-	postResp, err := http.Post(srv.URL+sessionURL, "application/json", bytes.NewReader(reqBody))
+	postResp, err := postSession(sseResp, srv.URL+sessionURL, bytes.NewReader(reqBody))
 	if err != nil {
 		t.Fatalf("POST to session failed: %v", err)
 	}
@@ -148,7 +149,7 @@ func TestSSEToolCallBlocked(t *testing.T) {
 		Method:  "tools/call",
 		Params:  json.RawMessage(`{"name":"github.delete_repo","arguments":{"repo":"important"}}`),
 	})
-	postResp, err := http.Post(srv.URL+sessionURL, "application/json", bytes.NewReader(reqBody))
+	postResp, err := postSession(sseResp, srv.URL+sessionURL, bytes.NewReader(reqBody))
 	if err != nil {
 		t.Fatalf("POST failed: %v", err)
 	}
@@ -199,7 +200,7 @@ func TestSSEInitializeHandshake(t *testing.T) {
 		Method:  "initialize",
 		Params:  json.RawMessage(`{"capabilities":{}}`),
 	})
-	postResp, err := http.Post(srv.URL+sessionURL, "application/json", bytes.NewReader(reqBody))
+	postResp, err := postSession(sseResp, srv.URL+sessionURL, bytes.NewReader(reqBody))
 	if err != nil {
 		t.Fatalf("POST failed: %v", err)
 	}
@@ -247,7 +248,7 @@ func TestSSEMultipleRequestsOnOneSession(t *testing.T) {
 		Method:  "initialize",
 		Params:  json.RawMessage(`{}`),
 	})
-	r1, _ := http.Post(srv.URL+sessionURL, "application/json", bytes.NewReader(initBody))
+	r1, _ := postSession(sseResp, srv.URL+sessionURL, bytes.NewReader(initBody))
 	r1.Body.Close()
 
 	resp1 := readMessageEvent(t, sseResp)
@@ -261,7 +262,7 @@ func TestSSEMultipleRequestsOnOneSession(t *testing.T) {
 		ID:      json.RawMessage(`2`),
 		Method:  "tools/list",
 	})
-	r2, _ := http.Post(srv.URL+sessionURL, "application/json", bytes.NewReader(listBody))
+	r2, _ := postSession(sseResp, srv.URL+sessionURL, bytes.NewReader(listBody))
 	r2.Body.Close()
 
 	resp2 := readMessageEvent(t, sseResp)
@@ -279,6 +280,17 @@ func TestSSEMultipleRequestsOnOneSession(t *testing.T) {
 }
 
 // --- helpers ---
+
+// postSession posts to an SSE session the way the client that opened it does.
+func postSession(stream *http.Response, url string, body io.Reader) (*http.Response, error) {
+	req, err := http.NewRequest(http.MethodPost, url, body)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set(sessionTokenHeader, stream.Header.Get(sessionTokenHeader))
+	return http.DefaultClient.Do(req)
+}
 
 // readEndpointEvent reads lines from the SSE stream until it finds the
 // "endpoint" event and returns the data (the session URL).

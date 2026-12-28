@@ -29,6 +29,7 @@ func as(r *http.Request, tenant, principal string) *http.Request {
 type rig struct {
 	t         *testing.T
 	srv       *httptest.Server
+	gateway   *Gateway
 	approvals *approval.Queue
 	evidence  *evidence.SessionChain
 
@@ -61,7 +62,10 @@ func newRig(t *testing.T, queueSize int) *rig {
 		{Protocol: "mcp", Tool: "repo.create_branch", Decision: "allow"},
 		{Protocol: "mcp", Tool: "repo.merge*", Decision: "review"},
 	}, "block")
-	gw := NewGateway(engine, r.evidence, r.approvals, []UpstreamConfig{{Name: "up", URL: upstream.URL, Tools: []string{"*"}}})
+	gw := NewGateway(engine, r.evidence, r.approvals, []UpstreamConfig{{Name: "up", URL: upstream.URL, Tools: []string{"*"}, Capabilities: map[string]envelope.Capability{
+		"repo.get_file": envelope.CapRead, "repo.create_branch": envelope.CapWrite, "repo.merge": envelope.CapDeploy,
+		"repo.merge_all": envelope.CapDeploy, "repo.delete": envelope.CapDelete}}})
+	r.gateway = gw
 	cfg := &config.Config{Tenants: []config.TenantConfig{
 		{ID: "a", APIKeys: []config.APIKeyEntry{
 			{Key: "alice-key", Principal: "alice"}, {Key: "bob-key", Principal: "bob"}, {Key: "shared-key"}}},
@@ -74,10 +78,18 @@ func newRig(t *testing.T, queueSize int) *rig {
 
 func (r *rig) post(path, key, params string) *http.Response {
 	r.t.Helper()
+	return r.postWithToken(path, key, "", params)
+}
+
+func (r *rig) postWithToken(path, key, token, params string) *http.Response {
+	r.t.Helper()
 	body := `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":` + params + `}`
 	req, _ := http.NewRequest(http.MethodPost, r.srv.URL+path, strings.NewReader(body))
 	if key != "" {
 		req.Header.Set("X-API-Key", key)
+	}
+	if token != "" {
+		req.Header.Set(sessionTokenHeader, token)
 	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -127,7 +139,7 @@ func (r *rig) sse() transport {
 			c.stream, c.path = r.openSSE(key)
 			open[key] = c
 		}
-		r.post(c.path, key, params).Body.Close()
+		r.postWithToken(c.path, key, c.stream.Header.Get(sessionTokenHeader), params).Body.Close()
 		return readMessageEvent(r.t, c.stream)
 	}
 }

@@ -28,6 +28,12 @@ func RenderMarkdownReport(chain *SessionChain) (string, error) {
 	sb.WriteString(fmt.Sprintf("| Reviewed | %d |\n", manifest.Reviewed))
 	sb.WriteString(fmt.Sprintf("| Blocked | %d |\n", manifest.Blocked))
 	sb.WriteString(fmt.Sprintf("| Chain Valid | %v |\n", verify.Valid))
+	if manifest.ArchivedRecords > 0 {
+		sb.WriteString(fmt.Sprintf("| Archived (not listed below) | %d |\n", manifest.ArchivedRecords))
+	}
+	if manifest.RefusedRecords > 0 {
+		sb.WriteString(fmt.Sprintf("| Refused (actions did not run) | %d |\n", manifest.RefusedRecords))
+	}
 	sb.WriteString(fmt.Sprintf("| First Hash | `%s` |\n", truncHash(manifest.FirstHash)))
 	sb.WriteString(fmt.Sprintf("| Last Hash | `%s` |\n", truncHash(manifest.LastHash)))
 	sb.WriteString("\n")

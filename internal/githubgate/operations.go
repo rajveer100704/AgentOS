@@ -1,8 +1,6 @@
 package githubgate
 
 import (
-	"strings"
-
 	"github.com/saivedant169/AegisFlow/internal/envelope"
 )
 
@@ -57,25 +55,12 @@ var knownOperations = map[string]operationInfo{
 	"delete_comment": {envelope.CapDelete, RiskCritical},
 }
 
-// ClassifyOperation returns the capability and risk level for a GitHub operation.
-// Unknown operations default to write capability with medium risk.
+// ClassifyOperation returns the capability and risk level for a GitHub operation. The
+// capability comes only from the table above. An operation that is not in it gets
+// CapUnknown, whatever its name looks like, so policy treats it as unclassified.
 func ClassifyOperation(operation string) (envelope.Capability, RiskLevel) {
 	if info, ok := knownOperations[operation]; ok {
 		return info.Capability, info.Risk
 	}
-	return inferCapability(operation), RiskMedium
-}
-
-// inferCapability guesses the capability from the operation name prefix.
-func inferCapability(operation string) envelope.Capability {
-	switch {
-	case strings.HasPrefix(operation, "list_") || strings.HasPrefix(operation, "get_") || strings.HasPrefix(operation, "search_"):
-		return envelope.CapRead
-	case strings.HasPrefix(operation, "delete_"):
-		return envelope.CapDelete
-	case strings.HasPrefix(operation, "merge_") || strings.HasPrefix(operation, "deploy_"):
-		return envelope.CapDeploy
-	default:
-		return envelope.CapWrite
-	}
+	return envelope.CapUnknown, RiskMedium
 }

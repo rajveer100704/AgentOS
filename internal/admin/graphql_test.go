@@ -4,7 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/saivedant169/AegisFlow/internal/authz"
 	"github.com/saivedant169/AegisFlow/internal/config"
+	"github.com/saivedant169/AegisFlow/internal/middleware"
 	"github.com/saivedant169/AegisFlow/internal/provider"
 	"github.com/saivedant169/AegisFlow/internal/usage"
 	"github.com/saivedant169/AegisFlow/pkg/types"
@@ -60,25 +62,32 @@ func newGraphQLTestServer() *Server {
 	)
 }
 
+// asCaller returns the context that the authentication middleware sets up.
+func asCaller(tenant, role string, global bool) context.Context {
+	ctx := context.WithValue(context.Background(), middleware.TenantContextKey, &config.TenantConfig{ID: tenant})
+	ctx = context.WithValue(ctx, middleware.RoleContextKey, role)
+	return context.WithValue(ctx, middleware.GlobalScopeContextKey, global)
+}
+
 // stubAnalyticsProvider satisfies AnalyticsProvider for tests.
 type stubAnalyticsProvider struct{}
 
-func (s *stubAnalyticsProvider) RealtimeSummary() map[string]interface{} {
+func (s *stubAnalyticsProvider) RealtimeSummary(authz.Caller) map[string]interface{} {
 	return map[string]interface{}{"requests": 42}
 }
-func (s *stubAnalyticsProvider) RecentAlerts(limit int) interface{} {
+func (s *stubAnalyticsProvider) RecentAlerts(_ authz.Caller, limit int) interface{} {
 	return []interface{}{map[string]interface{}{"id": "a1", "severity": "warning"}}
 }
 func (s *stubAnalyticsProvider) AcknowledgeAlert(id string) bool {
 	return id == "a1"
 }
-func (s *stubAnalyticsProvider) Dimensions() []string {
+func (s *stubAnalyticsProvider) Dimensions(authz.Caller) []string {
 	return []string{"provider", "model"}
 }
 
 func TestGraphQLQueryUsage(t *testing.T) {
 	srv := newGraphQLTestServer()
-	result := srv.ExecuteGraphQL(context.Background(), `{ usage { raw } }`, nil)
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false), `{ usage { raw } }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}
@@ -93,7 +102,7 @@ func TestGraphQLQueryUsage(t *testing.T) {
 
 func TestGraphQLQueryProviders(t *testing.T) {
 	srv := newGraphQLTestServer()
-	result := srv.ExecuteGraphQL(context.Background(), `{ providers }`, nil)
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false), `{ providers }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}
@@ -111,14 +120,14 @@ func TestGraphQLQueryWithArguments(t *testing.T) {
 	srv := newGraphQLTestServer()
 
 	// Test usage with tenantId argument
-	result := srv.ExecuteGraphQL(context.Background(),
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false),
 		`{ usage(tenantId: "t1") { raw } }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}
 
 	// Test alerts with limit argument
-	result = srv.ExecuteGraphQL(context.Background(),
+	result = srv.ExecuteGraphQL(asCaller("t1", "admin", false),
 		`{ alerts(limit: 5) }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
@@ -127,7 +136,7 @@ func TestGraphQLQueryWithArguments(t *testing.T) {
 
 func TestGraphQLMutationAcknowledgeAlert(t *testing.T) {
 	srv := newGraphQLTestServer()
-	result := srv.ExecuteGraphQL(context.Background(),
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false),
 		`mutation { acknowledgeAlert(id: "a1") }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
@@ -143,7 +152,7 @@ func TestGraphQLSchemaValidation(t *testing.T) {
 	srv := newGraphQLTestServer()
 
 	// Query a field that does not exist
-	result := srv.ExecuteGraphQL(context.Background(),
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false),
 		`{ nonExistentField }`, nil)
 	if len(result.Errors) == 0 {
 		t.Fatal("expected error for invalid field, got none")
@@ -153,7 +162,7 @@ func TestGraphQLSchemaValidation(t *testing.T) {
 func TestGraphQLQueryTenantsPolicies(t *testing.T) {
 	srv := newGraphQLTestServer()
 
-	result := srv.ExecuteGraphQL(context.Background(), `{ tenants }`, nil)
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false), `{ tenants }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}
@@ -163,7 +172,7 @@ func TestGraphQLQueryTenantsPolicies(t *testing.T) {
 		t.Fatalf("expected 1 tenant, got %d", len(tenants))
 	}
 
-	result = srv.ExecuteGraphQL(context.Background(), `{ policies }`, nil)
+	result = srv.ExecuteGraphQL(asCaller("t1", "admin", false), `{ policies }`, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}
@@ -186,7 +195,7 @@ func TestGraphQLMutationCreateRollout(t *testing.T) {
 			latencyP95Threshold: 1000
 		})
 	}`
-	result := srv.ExecuteGraphQL(context.Background(), query, nil)
+	result := srv.ExecuteGraphQL(asCaller("t1", "admin", false), query, nil)
 	if len(result.Errors) > 0 {
 		t.Fatalf("unexpected errors: %v", result.Errors)
 	}

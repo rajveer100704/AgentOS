@@ -3,6 +3,7 @@ package httpgate
 import (
 	"encoding/json"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -83,21 +84,24 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	switch decision {
 	case envelope.DecisionBlock:
-		p.chain.Record(env)
+		p.record(env)
 		writeJSON(w, http.StatusForbidden, types.NewErrorResponse(
 			http.StatusForbidden, "policy_violation", "request blocked by policy: "+toolName,
 		))
 		return
 
 	case envelope.DecisionReview:
-		approvalID, err := p.queue.Submit(env)
+		approvalID, err := p.queue.SubmitOnce(env)
 		if err != nil {
 			writeJSON(w, http.StatusServiceUnavailable, types.NewErrorResponse(
 				http.StatusServiceUnavailable, "service_unavailable", "failed to submit for review: "+err.Error(),
 			))
 			return
 		}
-		p.chain.Record(env)
+		if !p.record(env) {
+			evidenceUnavailable(w)
+			return
+		}
 		writeJSON(w, http.StatusAccepted, map[string]string{
 			"status":      "pending_review",
 			"approval_id": approvalID,
@@ -106,6 +110,11 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 
 	case envelope.DecisionAllow:
+		// The result is recorded afterwards. Do not start what could not be recorded.
+		if err := p.chain.Ready(); err != nil {
+			evidenceUnavailable(w)
+			return
+		}
 		// Proxy the request upstream.
 		resp, err := p.forwardRequest(r, svc, upstreamPath)
 		if err != nil {
@@ -113,7 +122,7 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				Success: false,
 				Error:   err.Error(),
 			}
-			p.chain.Record(env)
+			p.record(env)
 			writeJSON(w, http.StatusBadGateway, types.NewErrorResponse(
 				http.StatusBadGateway, "upstream_error", "upstream request failed: "+err.Error(),
 			))
@@ -126,7 +135,10 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			Success:    resp.StatusCode >= 200 && resp.StatusCode < 400,
 			StatusCode: resp.StatusCode,
 		}
-		p.chain.Record(env)
+		if !p.record(env) {
+			evidenceUnavailable(w)
+			return
+		}
 
 		// Copy upstream response to client.
 		for key, values := range resp.Header {
@@ -140,9 +152,24 @@ func (p *Proxy) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// Fallback: block unknown decisions.
-	p.chain.Record(env)
+	p.record(env)
 	writeJSON(w, http.StatusForbidden, types.NewErrorResponse(
 		http.StatusForbidden, "policy_violation", "unknown policy decision",
+	))
+}
+
+// record adds env to the evidence chain. A failure is logged, never ignored.
+func (p *Proxy) record(env *envelope.ActionEnvelope) bool {
+	if _, err := p.chain.Record(env); err != nil {
+		log.Printf("[httpgate] evidence for %q was not recorded: %v", env.Tool, err)
+		return false
+	}
+	return true
+}
+
+func evidenceUnavailable(w http.ResponseWriter) {
+	writeJSON(w, http.StatusServiceUnavailable, types.NewErrorResponse(
+		http.StatusServiceUnavailable, "service_unavailable", "evidence could not be recorded",
 	))
 }
 

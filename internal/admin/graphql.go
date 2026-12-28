@@ -32,7 +32,7 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 				"tenantId": &graphql.ArgumentConfig{Type: graphql.String},
 			},
 			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
-				all := s.tracker.GetAllUsage()
+				all := s.visibleUsage(middleware.CallerFromContext(p.Context))
 				if tid, ok := p.Args["tenantId"].(string); ok && tid != "" {
 					if tu := all[tid]; tu != nil {
 						return map[string]interface{}{"raw": tu}, nil
@@ -82,7 +82,8 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 
 		"tenants": &graphql.Field{
 			Type: graphql.NewList(JSONScalar),
-			Resolve: func(_ graphql.ResolveParams) (interface{}, error) {
+			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+				caller := middleware.CallerFromContext(p.Context)
 				type tenantInfo struct {
 					ID                string   `json:"id"`
 					Name              string   `json:"name"`
@@ -93,6 +94,9 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 				}
 				var out []interface{}
 				for _, t := range s.cfg.Tenants {
+					if !caller.CanAccess(t.ID) {
+						continue
+					}
 					out = append(out, tenantInfo{
 						ID:                t.ID,
 						Name:              t.Name,
@@ -152,20 +156,20 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 
 		"violations": &graphql.Field{
 			Type: graphql.NewList(JSONScalar),
-			Resolve: func(_ graphql.ResolveParams) (interface{}, error) {
-				return s.requestLog.RecentViolations(100), nil
+			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+				return s.requestLog.ViolationsFor(middleware.CallerFromContext(p.Context), 100), nil
 			},
 		},
 
 		"analytics": &graphql.Field{
 			Type: JSONScalar,
-			Resolve: func(_ graphql.ResolveParams) (interface{}, error) {
+			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
 				if s.analyticsProvider == nil {
 					return map[string]interface{}{"error": "analytics not enabled"}, nil
 				}
 				return map[string]interface{}{
-					"dimensions": s.analyticsProvider.Dimensions(),
-					"summary":    s.analyticsProvider.RealtimeSummary(),
+					"dimensions": s.analyticsProvider.Dimensions(middleware.CallerFromContext(p.Context)),
+					"summary":    s.analyticsProvider.RealtimeSummary(middleware.CallerFromContext(p.Context)),
 				}, nil
 			},
 		},
@@ -183,13 +187,13 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 				if v, ok := p.Args["limit"].(int); ok && v > 0 {
 					limit = v
 				}
-				return s.analyticsProvider.RecentAlerts(limit), nil
+				return s.analyticsProvider.RecentAlerts(middleware.CallerFromContext(p.Context), limit), nil
 			},
 		},
 
 		"budgets": &graphql.Field{
 			Type: JSONScalar,
-			Resolve: func(_ graphql.ResolveParams) (interface{}, error) {
+			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
 				if s.budgetProvider == nil {
 					return map[string]interface{}{
 						"statuses":  []interface{}{},
@@ -197,8 +201,8 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 					}, nil
 				}
 				return map[string]interface{}{
-					"statuses":  s.budgetProvider.AllStatuses(),
-					"forecasts": s.budgetProvider.ForecastAll(),
+					"statuses":  s.budgetProvider.AllStatuses(middleware.CallerFromContext(p.Context)),
+					"forecasts": s.budgetProvider.ForecastAll(middleware.CallerFromContext(p.Context)),
 				}, nil
 			},
 		},
@@ -226,6 +230,13 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 				"limit": &graphql.ArgumentConfig{Type: graphql.Int, DefaultValue: 100},
 			},
 			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+				if !middleware.HasRole(p.Context, "operator") {
+					return nil, errOperatorRequired
+				}
+				tenantID, ok := auditTenant(middleware.CallerFromContext(p.Context), "")
+				if !ok {
+					return nil, errOperatorRequired
+				}
 				if s.auditProvider == nil {
 					return []interface{}{}, nil
 				}
@@ -233,18 +244,18 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 				if v, ok := p.Args["limit"].(int); ok && v > 0 {
 					limit = v
 				}
-				return s.auditProvider.Query("", "", "", "", limit)
+				return s.auditProvider.Query("", "", "", tenantID, limit)
 			},
 		},
 
 		"costRecommendations": &graphql.Field{
 			Type: JSONScalar,
-			Resolve: func(_ graphql.ResolveParams) (interface{}, error) {
+			Resolve: func(p graphql.ResolveParams) (interface{}, error) {
 				if s.costOptProvider == nil {
 					return map[string]interface{}{"recommendations": []interface{}{}}, nil
 				}
 				return map[string]interface{}{
-					"recommendations": s.costOptProvider.Recommendations(),
+					"recommendations": s.costOptProvider.Recommendations(middleware.CallerFromContext(p.Context)),
 				}, nil
 			},
 		},
@@ -385,6 +396,17 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 		},
 	}
 
+	// Every mutation changes state, so each needs the role its REST endpoint needs.
+	for _, field := range mutationFields {
+		resolve := field.Resolve
+		field.Resolve = func(p graphql.ResolveParams) (interface{}, error) {
+			if !middleware.HasRole(p.Context, "operator") {
+				return nil, errOperatorRequired
+			}
+			return resolve(p)
+		}
+	}
+
 	return graphql.NewSchema(graphql.SchemaConfig{
 		Query: graphql.NewObject(graphql.ObjectConfig{
 			Name:   "Query",
@@ -399,6 +421,8 @@ func (s *Server) buildSchema() (graphql.Schema, error) {
 
 // errRolloutUnavailable is returned when the rollout manager is nil.
 var errRolloutUnavailable = &gqlError{msg: "rollout manager not available"}
+
+var errOperatorRequired = &gqlError{msg: "insufficient permissions — requires operator role"}
 
 type gqlError struct{ msg string }
 

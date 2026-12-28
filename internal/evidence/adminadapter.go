@@ -1,46 +1,62 @@
 package evidence
 
-import "fmt"
+import (
+	"encoding/json"
 
-// AdminAdapter wraps a SessionChain for the admin API.
+	"github.com/saivedant169/AegisFlow/internal/authz"
+)
+
+// AdminAdapter exposes a Ledger to the admin API. Every method takes the caller and
+// returns only what that caller may see.
 type AdminAdapter struct {
-	chain *SessionChain
+	ledger *Ledger
 }
 
-func NewAdminAdapter(chain *SessionChain) *AdminAdapter {
-	return &AdminAdapter{chain: chain}
+func NewAdminAdapter(ledger *Ledger) *AdminAdapter {
+	return &AdminAdapter{ledger: ledger}
 }
 
-func (a *AdminAdapter) ExportSession(sessionID string) (interface{}, error) {
-	if a.chain.SessionID() != sessionID {
-		return nil, fmt.Errorf("session %q not found", sessionID)
+func (a *AdminAdapter) ExportSession(caller authz.Caller, sessionID string) (interface{}, error) {
+	chain, err := a.ledger.find(caller, sessionID)
+	if err != nil {
+		return nil, err
 	}
-	return a.chain.Export()
-}
-
-func (a *AdminAdapter) VerifySession(sessionID string) (interface{}, error) {
-	if a.chain.SessionID() != sessionID {
-		return nil, fmt.Errorf("session %q not found", sessionID)
+	data, err := chain.Export()
+	if err != nil {
+		return nil, err
 	}
-	records := a.chain.Records()
-	return Verify(records), nil
+	// Not []byte: that would reach the client as a base64 string.
+	return json.RawMessage(data), nil
 }
 
-func (a *AdminAdapter) ListSessions() interface{} {
-	manifest := a.chain.Manifest()
-	return []SessionManifest{manifest}
-}
-
-func (a *AdminAdapter) RenderReport(sessionID string) (string, error) {
-	if a.chain.SessionID() != sessionID {
-		return "", fmt.Errorf("session %q not found", sessionID)
+func (a *AdminAdapter) VerifySession(caller authz.Caller, sessionID string) (interface{}, error) {
+	chain, err := a.ledger.find(caller, sessionID)
+	if err != nil {
+		return nil, err
 	}
-	return RenderMarkdownReport(a.chain)
+	return chain.Verify(), nil
 }
 
-func (a *AdminAdapter) RenderHTMLReport(sessionID string) (string, error) {
-	if a.chain.SessionID() != sessionID {
-		return "", fmt.Errorf("session %q not found", sessionID)
+func (a *AdminAdapter) ListSessions(caller authz.Caller) interface{} {
+	manifests := []SessionManifest{}
+	for _, chain := range a.ledger.visible(caller) {
+		manifests = append(manifests, chain.Manifest())
 	}
-	return RenderHTMLReport(a.chain)
+	return manifests
+}
+
+func (a *AdminAdapter) RenderReport(caller authz.Caller, sessionID string) (string, error) {
+	chain, err := a.ledger.find(caller, sessionID)
+	if err != nil {
+		return "", err
+	}
+	return RenderMarkdownReport(chain)
+}
+
+func (a *AdminAdapter) RenderHTMLReport(caller authz.Caller, sessionID string) (string, error) {
+	chain, err := a.ledger.find(caller, sessionID)
+	if err != nil {
+		return "", err
+	}
+	return RenderHTMLReport(chain)
 }

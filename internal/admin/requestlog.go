@@ -1,10 +1,10 @@
 package admin
 
 import (
-	"encoding/json"
-	"net/http"
 	"sync"
 	"time"
+
+	"github.com/saivedant169/AegisFlow/internal/authz"
 )
 
 // RequestEntry represents a single request in the live feed.
@@ -97,7 +97,25 @@ func (rl *RequestLog) Count() int {
 	return rl.count
 }
 
-func (rl *RequestLog) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(rl.Recent(50))
+// RecentFor returns the n most recent entries that the caller may see.
+func (rl *RequestLog) RecentFor(caller authz.Caller, n int) []RequestEntry {
+	return rl.filter(caller, n, func(RequestEntry) bool { return true })
+}
+
+// ViolationsFor returns the n most recent policy violations that the caller may see.
+func (rl *RequestLog) ViolationsFor(caller authz.Caller, n int) []RequestEntry {
+	return rl.filter(caller, n, func(e RequestEntry) bool { return e.PolicyHit != "" })
+}
+
+func (rl *RequestLog) filter(caller authz.Caller, n int, want func(RequestEntry) bool) []RequestEntry {
+	result := []RequestEntry{}
+	for _, e := range rl.Recent(0) {
+		if len(result) == n {
+			break
+		}
+		if caller.CanAccess(e.TenantID) && want(e) {
+			result = append(result, e)
+		}
+	}
+	return result
 }

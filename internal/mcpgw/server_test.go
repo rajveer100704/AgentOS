@@ -9,8 +9,11 @@ import (
 	"testing"
 
 	"github.com/saivedant169/AegisFlow/internal/approval"
+	"github.com/saivedant169/AegisFlow/internal/envelope"
 	"github.com/saivedant169/AegisFlow/internal/toolpolicy"
 )
+
+var readsRepos = map[string]envelope.Capability{"github.list_repos": envelope.CapRead}
 
 func TestToolCallAllowed(t *testing.T) {
 	engine := toolpolicy.NewEngine([]toolpolicy.ToolRule{
@@ -29,7 +32,7 @@ func TestToolCallAllowed(t *testing.T) {
 	defer upstream.Close()
 
 	gw := NewGateway(engine, nil, nil, []UpstreamConfig{
-		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}},
+		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}, Capabilities: readsRepos},
 	})
 
 	reqBody := JSONRPCRequest{
@@ -287,7 +290,7 @@ func TestToolCallUpstreamUnreachableErrorMessage(t *testing.T) {
 	}, "block")
 
 	gw := NewGateway(engine, nil, nil, []UpstreamConfig{
-		{Name: "github-prod", URL: deadURL, Tools: []string{"github.*"}},
+		{Name: "github-prod", URL: deadURL, Tools: []string{"github.*"}, Capabilities: readsRepos},
 	})
 
 	reqBody := JSONRPCRequest{

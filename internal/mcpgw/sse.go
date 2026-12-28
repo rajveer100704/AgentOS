@@ -2,7 +2,10 @@ package mcpgw
 
 import (
 	"crypto/rand"
+	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -22,6 +25,35 @@ type SSESession struct {
 	Done    chan struct{}
 	Created time.Time
 	owner   identity // only this caller may post to the session
+	// tokenHash is set if owner does not stand for one caller. Whoever posts must then
+	// also know the token that was given only to the client that opened the session.
+	tokenHash *[sha256.Size]byte
+}
+
+// sessionTokenHeader carries the token of a session whose owner has no principal.
+// The gateway sends it in the response to GET /sse, and never in the session URL,
+// which ends up in logs.
+const sessionTokenHeader = "Mcp-Session-Token"
+
+// Open sessions are limited. Callers without a principal get only a part of them, so
+// that they cannot lock out the others.
+const (
+	maxSessions        = 1000
+	maxUnnamedSessions = 500
+)
+
+var errTooManySessions = errors.New("too many open sessions")
+
+// admits reports whether a caller may use the session.
+func (s *SSESession) admits(caller identity, token string) bool {
+	if s.owner != caller {
+		return false
+	}
+	if s.tokenHash == nil {
+		return true
+	}
+	got := sha256.Sum256([]byte(token))
+	return subtle.ConstantTimeCompare(got[:], s.tokenHash[:]) == 1
 }
 
 // SSEManager manages active SSE sessions.
@@ -37,12 +69,16 @@ func NewSSEManager() *SSEManager {
 	}
 }
 
-// CreateSession creates a new SSE session with a random ID.
+// CreateSession creates a new SSE session with a random ID. Nobody can post to it,
+// because its token is not returned. It returns nil if too many sessions are open.
 func (m *SSEManager) CreateSession() *SSESession {
-	return m.createSession(identity{})
+	s, _, _ := m.open(identity{})
+	return s
 }
 
-func (m *SSEManager) createSession(owner identity) *SSESession {
+// open creates a session for owner. If owner does not stand for one caller, it also
+// returns the token that the client must send with every post.
+func (m *SSEManager) open(owner identity) (*SSESession, string, error) {
 	id := generateSessionID()
 	s := &SSESession{
 		ID:      id,
@@ -51,10 +87,26 @@ func (m *SSEManager) createSession(owner identity) *SSESession {
 		Created: time.Now(),
 		owner:   owner,
 	}
+	token := ""
+	if !owner.named() {
+		token = generateSessionID()
+		hash := sha256.Sum256([]byte(token))
+		s.tokenHash = &hash
+	}
+
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	unnamed := 0
+	for _, other := range m.sessions {
+		if other.tokenHash != nil {
+			unnamed++
+		}
+	}
+	if len(m.sessions) >= maxSessions || (token != "" && unnamed >= maxUnnamedSessions) {
+		return nil, "", errTooManySessions
+	}
 	m.sessions[id] = s
-	m.mu.Unlock()
-	return s
+	return s, token, nil
 }
 
 // GetSession retrieves a session by ID, or nil if not found.

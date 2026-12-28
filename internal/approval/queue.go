@@ -1,11 +1,30 @@
+// Package approval holds actions that wait for a human decision.
+//
+// An approval goes through these states. Every transition happens under the queue's
+// lock, and no lock is held while an action is carried out.
+//
+//	pending ──► approved ──► reserved ──► consumed       the action was carried out
+//	   │           │  ▲          │
+//	   │           │  └──────────┤                       released: it certainly was not sent
+//	   │           │             └──► indeterminate      it was sent, but the outcome is unknown
+//	   ├──► denied └──► expired
+//	   └──► expired
+//
+// consumed, indeterminate, denied and expired are final. An indeterminate approval
+// is spent: the action may have happened, so running it again needs a new decision.
+//
+// At most one approval per action (by fingerprint) is live, that is pending,
+// approved or reserved, at any time.
 package approval
 
 import (
 	"errors"
+	"fmt"
 	"log"
 	"sync"
 	"time"
 
+	"github.com/saivedant169/AegisFlow/internal/authz"
 	"github.com/saivedant169/AegisFlow/internal/envelope"
 )
 
@@ -17,11 +36,20 @@ type Notifier interface {
 }
 
 const (
-	StatusPending  = "pending"
-	StatusApproved = "approved"
-	StatusDenied   = "denied"
-	StatusExpired  = "expired"
-	StatusConsumed = "consumed"
+	StatusPending       = "pending"
+	StatusApproved      = "approved"
+	StatusReserved      = "reserved"
+	StatusConsumed      = "consumed"
+	StatusIndeterminate = "indeterminate"
+	StatusDenied        = "denied"
+	StatusExpired       = "expired"
+)
+
+const (
+	maxHistory = 1000
+	// reservationLease bounds how long an action may be in flight. It only matters if
+	// the holder of a reservation vanished without finishing it.
+	reservationLease = 5 * time.Minute
 )
 
 var (
@@ -31,9 +59,25 @@ var (
 	ErrNotApproved = errors.New("no matching approval for this exact action")
 	// ErrSelfApproval means the reviewer is the actor who asked for the action.
 	ErrSelfApproval = errors.New("an actor cannot approve its own action")
+	// ErrDuplicate means an approval with this ID exists, or this exact action already
+	// has a live one. The existing approval is unchanged. See DuplicateError.
+	ErrDuplicate = errors.New("approval already exists")
+	// ErrInFlight means the same action is being carried out under an approval now.
+	ErrInFlight = errors.New("this exact action is already being carried out")
+	// ErrNoReviewer means the decision cannot be attributed to a principal.
+	ErrNoReviewer = errors.New("a decision needs a reviewer with an authenticated principal")
+	// ErrNotFound is also returned for an approval the caller may not see.
+	ErrNotFound = errors.New("approval item not found")
 )
 
-// ApprovalItem wraps an ActionEnvelope with review metadata.
+// DuplicateError is an ErrDuplicate that names the approval that is in the way.
+type DuplicateError struct{ ExistingID string }
+
+func (e *DuplicateError) Error() string { return ErrDuplicate.Error() + ": " + e.ExistingID }
+func (e *DuplicateError) Unwrap() error { return ErrDuplicate }
+
+// ApprovalItem wraps an ActionEnvelope with review metadata. The queue never changes
+// an item that it has handed out; a transition replaces it with a new one.
 type ApprovalItem struct {
 	ID            string                   `json:"id"`
 	Envelope      *envelope.ActionEnvelope `json:"envelope"`
@@ -45,27 +89,37 @@ type ApprovalItem struct {
 	ReviewComment string                   `json:"review_comment,omitempty"`
 	// Fingerprint identifies the exact action under review. See ActionEnvelope.Fingerprint.
 	Fingerprint string     `json:"fingerprint"`
+	ReservedAt  *time.Time `json:"reserved_at,omitempty"`
 	ConsumedAt  *time.Time `json:"consumed_at,omitempty"`
 }
 
-// Queue manages pending approval items.
+func (i *ApprovalItem) final() bool {
+	switch i.Status {
+	case StatusPending, StatusApproved, StatusReserved:
+		return false
+	default:
+		return true
+	}
+}
+
+// Queue manages approval items.
 type Queue struct {
 	mu        sync.RWMutex
-	pending   map[string]*ApprovalItem
-	history   []*ApprovalItem
-	grants    map[string]*ApprovalItem // unused approvals by action fingerprint
-	maxSize   int
+	live      map[string]*ApprovalItem // pending, approved and reserved items by ID
+	byAction  map[string]string        // fingerprint -> ID of the live item for that action
+	history   []*ApprovalItem          // reviewed and expired items, oldest first
+	maxSize   int                      // bounds live items
 	Timeout   time.Duration
 	notifiers []Notifier
 }
 
 func NewQueue(maxSize int) *Queue {
 	return &Queue{
-		pending: make(map[string]*ApprovalItem),
-		history: make([]*ApprovalItem, 0),
-		grants:  make(map[string]*ApprovalItem),
-		maxSize: maxSize,
-		Timeout: 30 * time.Minute, // default timeout
+		live:     make(map[string]*ApprovalItem),
+		byAction: make(map[string]string),
+		history:  make([]*ApprovalItem, 0),
+		maxSize:  maxSize,
+		Timeout:  30 * time.Minute, // default timeout
 	}
 }
 
@@ -76,21 +130,110 @@ func (q *Queue) AddNotifier(n Notifier) {
 	q.notifiers = append(q.notifiers, n)
 }
 
+// notify must be called without the lock, because notifiers use the network.
 func (q *Queue) notify(item *ApprovalItem, fn func(Notifier, *ApprovalItem) error) {
-	for _, n := range q.notifiers {
+	q.mu.RLock()
+	notifiers := q.notifiers
+	q.mu.RUnlock()
+	for _, n := range notifiers {
 		if err := fn(n, item); err != nil {
 			log.Printf("[approval] notifier error: %v", err)
 		}
 	}
 }
 
-// Submit adds an ActionEnvelope to the approval queue. Returns the approval ID.
+// put stores the next version of an item. It keeps live, byAction and history
+// consistent; nothing else may change them. The lock must be held.
+func (q *Queue) put(item *ApprovalItem) {
+	if item.final() {
+		delete(q.live, item.ID)
+		if q.byAction[item.Fingerprint] == item.ID {
+			delete(q.byAction, item.Fingerprint)
+		}
+	} else {
+		q.live[item.ID] = item
+		q.byAction[item.Fingerprint] = item.ID
+	}
+	if item.Status == StatusPending {
+		return
+	}
+	for i := len(q.history) - 1; i >= 0; i-- {
+		if q.history[i].ID == item.ID {
+			q.history[i] = item
+			return
+		}
+	}
+	q.history = append(q.history, item)
+	if len(q.history) > maxHistory {
+		q.history = q.history[len(q.history)-maxHistory:]
+	}
+}
+
+// expire ends an item whose time is up. The lock must be held.
+func (q *Queue) expire(item *ApprovalItem, now time.Time) {
+	next := *item
+	switch item.Status {
+	case StatusPending:
+		next.Status = StatusExpired
+		next.ReviewedAt = &now
+		next.Reviewer = "system"
+		next.ReviewComment = "auto-denied: approval timeout exceeded"
+	case StatusApproved:
+		next.Status = StatusExpired // keeps the reviewer who approved it
+	case StatusReserved:
+		// Nobody reported how it went, so it may have happened.
+		next.Status = StatusIndeterminate
+	}
+	q.put(&next)
+}
+
+func overdue(item *ApprovalItem, now time.Time) bool {
+	if item.Status == StatusReserved {
+		return now.Sub(*item.ReservedAt) >= reservationLease
+	}
+	return !now.Before(item.ExpireAt)
+}
+
+// current returns the live item for an action, after expiring an overdue one. The
+// lock must be held.
+func (q *Queue) current(fingerprint string, now time.Time) *ApprovalItem {
+	item := q.live[q.byAction[fingerprint]]
+	if item != nil && overdue(item, now) {
+		q.expire(item, now)
+		return nil
+	}
+	return item
+}
+
+// create adds a pending item for an action that has no live one. The lock must be held.
+func (q *Queue) create(env *envelope.ActionEnvelope, fingerprint string, now time.Time) (*ApprovalItem, error) {
+	if _, err := q.get(env.ID); err == nil {
+		return nil, &DuplicateError{ExistingID: env.ID}
+	}
+	if len(q.live) >= q.maxSize {
+		return nil, ErrQueueFull
+	}
+	item := &ApprovalItem{
+		ID:          env.ID,
+		Envelope:    env,
+		Status:      StatusPending,
+		SubmittedAt: now,
+		ExpireAt:    now.Add(q.Timeout),
+		Fingerprint: fingerprint,
+	}
+	q.put(item)
+	return item, nil
+}
+
+// Submit adds an ActionEnvelope to the approval queue. Returns the approval ID, which
+// is the envelope's ID. It fails with a DuplicateError, and changes nothing, if that
+// ID is taken or the same action already has a live approval.
 func (q *Queue) Submit(env *envelope.ActionEnvelope) (string, error) {
 	return q.submit(env, false)
 }
 
-// SubmitOnce is Submit, except that an unexpired pending request for the same
-// action is reused. A client that polls does not fill the queue or flood the
+// SubmitOnce is Submit, except that the live approval for the same action is
+// returned if there is one. A client that polls does not fill the queue or flood the
 // reviewers with copies.
 func (q *Queue) SubmitOnce(env *envelope.ActionEnvelope) (string, error) {
 	return q.submit(env, true)
@@ -104,34 +247,141 @@ func (q *Queue) submit(env *envelope.ActionEnvelope, reuse bool) (string, error)
 	now := time.Now().UTC()
 
 	q.mu.Lock()
-
-	if reuse {
-		for id, item := range q.pending {
-			if item.Fingerprint == fingerprint && now.Before(item.ExpireAt) {
-				q.mu.Unlock()
-				return id, nil
-			}
-		}
-	}
-
-	if len(q.pending) >= q.maxSize {
+	if existing := q.current(fingerprint, now); existing != nil {
 		q.mu.Unlock()
-		return "", ErrQueueFull
+		if reuse {
+			return existing.ID, nil
+		}
+		return "", &DuplicateError{ExistingID: existing.ID}
 	}
-
-	item := &ApprovalItem{
-		ID:          env.ID,
-		Envelope:    env,
-		Status:      StatusPending,
-		SubmittedAt: now,
-		ExpireAt:    now.Add(q.Timeout),
-		Fingerprint: fingerprint,
-	}
-	q.pending[item.ID] = item
+	item, err := q.create(env, fingerprint, now)
 	q.mu.Unlock()
+	if err != nil {
+		return "", err
+	}
 
 	q.notify(item, Notifier.NotifyReview)
 	return item.ID, nil
+}
+
+// Authorize is the one step a gateway takes for an action that needs review. In one
+// atomic operation it either
+//   - reserves the approval for exactly this action, and returns the reservation;
+//   - returns the ID of the pending request, creating it if there is none; or
+//   - fails with ErrInFlight, if the approval is reserved by a concurrent attempt.
+//
+// Because it is one operation, a decision made meanwhile is either used or still
+// pending; it can never lead to a second request for the same action.
+func (q *Queue) Authorize(env *envelope.ActionEnvelope) (*Reservation, string, error) {
+	fingerprint, err := identify(env)
+	if err != nil {
+		return nil, "", err
+	}
+	now := time.Now().UTC()
+
+	q.mu.Lock()
+	if item := q.current(fingerprint, now); item != nil {
+		defer q.mu.Unlock()
+		switch item.Status {
+		case StatusApproved:
+			return q.reserve(item, now), "", nil
+		case StatusReserved:
+			return nil, item.ID, ErrInFlight
+		default:
+			return nil, item.ID, nil
+		}
+	}
+	item, err := q.create(env, fingerprint, now)
+	q.mu.Unlock()
+	if err != nil {
+		return nil, "", err
+	}
+
+	q.notify(item, Notifier.NotifyReview)
+	return nil, item.ID, nil
+}
+
+func identify(env *envelope.ActionEnvelope) (string, error) {
+	if !env.HasIdentity() {
+		return "", envelope.ErrNoIdentity
+	}
+	return env.Fingerprint()
+}
+
+// reserve takes an approved item. The lock must be held.
+func (q *Queue) reserve(item *ApprovalItem, now time.Time) *Reservation {
+	next := *item
+	next.Status = StatusReserved
+	next.ReservedAt = &now
+	q.put(&next)
+	return &Reservation{queue: q, item: &next}
+}
+
+// Reservation is the exclusive right to carry out one approved action once. The
+// holder must finish it with Commit, Release or Abandon. Only the first of these has
+// an effect, so `defer r.Abandon()` is a safe default for every path that forgets.
+type Reservation struct {
+	queue *Queue
+	item  *ApprovalItem
+}
+
+// Item returns the approval as it was reserved.
+func (r *Reservation) Item() *ApprovalItem { return r.item }
+
+// Commit reports that the action was carried out.
+func (r *Reservation) Commit() { r.finish(StatusConsumed) }
+
+// Release reports that the action was certainly not sent. The approval can be used
+// again until it expires.
+func (r *Reservation) Release() { r.finish(StatusApproved) }
+
+// Abandon reports that the action may or may not have been carried out. The approval
+// is spent.
+func (r *Reservation) Abandon() { r.finish(StatusIndeterminate) }
+
+func (r *Reservation) finish(status string) {
+	q := r.queue
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	// The pointer comparison makes a second call, and a call after the lease ran out,
+	// do nothing: by then the item was replaced.
+	if q.live[r.item.ID] != r.item {
+		return
+	}
+	now := time.Now().UTC()
+	next := *r.item
+	next.Status = status
+	if status == StatusApproved {
+		next.ReservedAt = nil
+	} else {
+		next.ConsumedAt = &now
+	}
+	q.put(&next)
+}
+
+// Consume atomically uses up the approval for exactly this action, for callers that
+// need no reservation. It succeeds at most once per approval, only before the
+// approval's expiry, and only if the tenant, principal, session, task, protocol, tool,
+// target, capability, resource and parameters all equal those that were reviewed.
+// Otherwise it returns ErrNotApproved (or ErrNoIdentity) and changes nothing.
+func (q *Queue) Consume(env *envelope.ActionEnvelope) (*ApprovalItem, error) {
+	fingerprint, err := identify(env)
+	if err != nil {
+		return nil, err
+	}
+	now := time.Now().UTC()
+
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	item := q.current(fingerprint, now)
+	if item == nil || item.Status != StatusApproved {
+		return nil, ErrNotApproved
+	}
+	used := *item
+	used.Status = StatusConsumed
+	used.ConsumedAt = &now
+	q.put(&used)
+	return &used, nil
 }
 
 // Pending returns all pending items.
@@ -139,19 +389,24 @@ func (q *Queue) Pending() []*ApprovalItem {
 	q.mu.RLock()
 	defer q.mu.RUnlock()
 
-	items := make([]*ApprovalItem, 0, len(q.pending))
-	for _, item := range q.pending {
-		items = append(items, item)
+	items := make([]*ApprovalItem, 0, len(q.live))
+	for _, item := range q.live {
+		if item.Status == StatusPending {
+			items = append(items, item)
+		}
 	}
 	return items
 }
 
-// Get returns an item by ID (pending or history).
+// Get returns an item by ID (live or history).
 func (q *Queue) Get(id string) (*ApprovalItem, error) {
 	q.mu.RLock()
 	defer q.mu.RUnlock()
+	return q.get(id)
+}
 
-	if item, ok := q.pending[id]; ok {
+func (q *Queue) get(id string) (*ApprovalItem, error) {
+	if item, ok := q.live[id]; ok {
 		return item, nil
 	}
 	for _, item := range q.history {
@@ -159,35 +414,72 @@ func (q *Queue) Get(id string) (*ApprovalItem, error) {
 			return item, nil
 		}
 	}
-	return nil, errors.New("approval item not found: " + id)
+	return nil, fmt.Errorf("%w: %s", ErrNotFound, id)
 }
 
-// Approve marks an item as approved.
+// Approve marks an item as approved. The caller vouches for the reviewer's name and
+// authority; for a remote caller use ApproveAs.
 func (q *Queue) Approve(id, reviewer, comment string) (*ApprovalItem, error) {
 	return q.resolve(id, StatusApproved, reviewer, comment)
 }
 
-// Deny marks an item as denied.
+// Deny marks an item as denied. The same caution as for Approve applies.
 func (q *Queue) Deny(id, reviewer, comment string) (*ApprovalItem, error) {
 	return q.resolve(id, StatusDenied, reviewer, comment)
 }
 
-func (q *Queue) resolve(id, status, reviewer, comment string) (*ApprovalItem, error) {
-	q.mu.Lock()
+// ApproveAs approves an item on behalf of an authenticated caller. The caller must be
+// bound to a principal and have access to the tenant that asked for the action.
+func (q *Queue) ApproveAs(caller authz.Caller, id, comment string) (*ApprovalItem, error) {
+	return q.resolveAs(caller, id, StatusApproved, comment)
+}
 
-	item, ok := q.pending[id]
-	if !ok {
+// DenyAs is the counterpart of ApproveAs.
+func (q *Queue) DenyAs(caller authz.Caller, id, comment string) (*ApprovalItem, error) {
+	return q.resolveAs(caller, id, StatusDenied, comment)
+}
+
+func (q *Queue) resolveAs(caller authz.Caller, id, status, comment string) (*ApprovalItem, error) {
+	if !caller.Authenticated() || caller.Principal == "" {
+		return nil, ErrNoReviewer
+	}
+	if _, err := q.GetAs(caller, id); err != nil {
+		return nil, err
+	}
+	// An item's tenant never changes, so the check above still holds here.
+	return q.resolve(id, status, caller.Principal, comment)
+}
+
+// GetAs returns an item the caller may see. Any other item looks nonexistent.
+func (q *Queue) GetAs(caller authz.Caller, id string) (*ApprovalItem, error) {
+	item, err := q.Get(id)
+	if err != nil {
+		return nil, err
+	}
+	if !caller.CanAccess(item.Envelope.Actor.TenantID) {
+		return nil, fmt.Errorf("%w: %s", ErrNotFound, id)
+	}
+	return item, nil
+}
+
+func (q *Queue) resolve(id, status, reviewer, comment string) (*ApprovalItem, error) {
+	if reviewer == "" {
+		return nil, ErrNoReviewer
+	}
+	now := time.Now().UTC()
+
+	q.mu.Lock()
+	item, ok := q.live[id]
+	if !ok || item.Status != StatusPending {
 		q.mu.Unlock()
 		return nil, errors.New("approval item not found or already reviewed: " + id)
 	}
-
-	now := time.Now().UTC()
 	if status == StatusApproved {
 		if reviewer == item.Envelope.Actor.ID {
 			q.mu.Unlock()
 			return nil, ErrSelfApproval
 		}
-		if !now.Before(item.ExpireAt) {
+		if overdue(item, now) {
 			q.mu.Unlock()
 			return nil, errors.New("approval item has expired: " + id)
 		}
@@ -196,115 +488,54 @@ func (q *Queue) resolve(id, status, reviewer, comment string) (*ApprovalItem, er
 			q.mu.Unlock()
 			return nil, errors.New("action changed after it was submitted: " + id)
 		}
-		q.grants[item.Fingerprint] = item
 	}
-	item.Status = status
-	item.ReviewedAt = &now
-	item.Reviewer = reviewer
-	item.ReviewComment = comment
-
-	delete(q.pending, id)
-	q.history = append(q.history, item)
-
-	// Cap history at 1000
-	if len(q.history) > 1000 {
-		q.history = q.history[len(q.history)-1000:]
-	}
-
+	next := *item
+	next.Status = status
+	next.ReviewedAt = &now
+	next.Reviewer = reviewer
+	next.ReviewComment = comment
+	q.put(&next)
 	q.mu.Unlock()
 
 	if status == StatusApproved {
-		q.notify(item, Notifier.NotifyApproved)
-	} else if status == StatusDenied {
-		q.notify(item, Notifier.NotifyDenied)
+		q.notify(&next, Notifier.NotifyApproved)
+	} else {
+		q.notify(&next, Notifier.NotifyDenied)
 	}
-
-	return item, nil
+	return &next, nil
 }
 
-// Consume atomically uses up the approval for exactly this action. It succeeds at
-// most once per approval, only before the approval's expiry, and only if the
-// tenant, principal, session, task, protocol, tool, target, capability, resource
-// and parameters all equal those that were reviewed. Otherwise it returns
-// ErrNotApproved (or ErrNoIdentity) and changes nothing.
-func (q *Queue) Consume(env *envelope.ActionEnvelope) (*ApprovalItem, error) {
-	if !env.HasIdentity() {
-		return nil, envelope.ErrNoIdentity
-	}
-	fingerprint, err := env.Fingerprint()
-	if err != nil {
-		return nil, err
-	}
-
-	q.mu.Lock()
-	defer q.mu.Unlock()
-
-	granted, ok := q.grants[fingerprint]
-	if !ok {
-		return nil, ErrNotApproved
-	}
-	delete(q.grants, fingerprint)
-	now := time.Now().UTC()
-	if !now.Before(granted.ExpireAt) {
-		return nil, ErrNotApproved
-	}
-	// Replace the history entry instead of editing it: readers may hold the old pointer.
-	used := *granted
-	used.Status = StatusConsumed
-	used.ConsumedAt = &now
-	for i, item := range q.history {
-		if item == granted {
-			q.history[i] = &used
-			break
-		}
-	}
-	return &used, nil
-}
-
-// CleanupExpired auto-denies items that have exceeded their expiration time.
-// Returns the number of items expired.
+// CleanupExpired ends items that ran out of time. Returns how many pending requests
+// expired without a decision.
 func (q *Queue) CleanupExpired() int {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 
 	now := time.Now().UTC()
 	expired := 0
-	for id, item := range q.pending {
-		if now.After(item.ExpireAt) {
-			item.Status = StatusExpired
-			item.ReviewedAt = &now
-			item.Reviewer = "system"
-			item.ReviewComment = "auto-denied: approval timeout exceeded"
-			delete(q.pending, id)
-			q.history = append(q.history, item)
-			expired++
+	for _, item := range q.live {
+		if overdue(item, now) {
+			if item.Status == StatusPending {
+				expired++
+			}
+			q.expire(item, now)
 		}
 	}
-
-	for fingerprint, item := range q.grants {
-		if !now.Before(item.ExpireAt) {
-			delete(q.grants, fingerprint)
-		}
-	}
-
-	// Cap history at 1000
-	if len(q.history) > 1000 {
-		q.history = q.history[len(q.history)-1000:]
-	}
-
 	return expired
 }
 
-// History returns the most recent N resolved items.
+// History returns the most recent N reviewed or expired items.
 func (q *Queue) History(limit int) []*ApprovalItem {
 	q.mu.RLock()
 	defer q.mu.RUnlock()
+	return last(q.history, limit)
+}
 
-	if limit <= 0 || limit > len(q.history) {
-		limit = len(q.history)
+func last(items []*ApprovalItem, limit int) []*ApprovalItem {
+	if limit <= 0 || limit > len(items) {
+		limit = len(items)
 	}
-	start := len(q.history) - limit
 	result := make([]*ApprovalItem, limit)
-	copy(result, q.history[start:])
+	copy(result, items[len(items)-limit:])
 	return result
 }

@@ -38,6 +38,12 @@ func jsonInt(n int) string {
 	return string(b)
 }
 
+var githubCapabilities = map[string]envelope.Capability{
+	"github.list_repos": envelope.CapRead, "github.list_issues": envelope.CapRead,
+	"github.create_pr": envelope.CapWrite, "github.create_issue": envelope.CapWrite,
+	"github.delete_repo": envelope.CapDelete, "github.delete_branch": envelope.CapDelete,
+}
+
 // withAuth puts the production authentication middleware in front of a gateway.
 func withAuth(gw http.Handler) http.Handler {
 	return middleware.OptionalAuth(&config.Config{Tenants: []config.TenantConfig{{
@@ -100,7 +106,7 @@ func TestMCPToolCallAllowedE2E(t *testing.T) {
 	aq := approval.NewQueue(100)
 
 	gw := mcpgw.NewGateway(pe, ev, aq, []mcpgw.UpstreamConfig{
-		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}},
+		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}, Capabilities: githubCapabilities},
 	})
 	srv := httptest.NewServer(withAuth(gw))
 	defer srv.Close()
@@ -412,7 +418,7 @@ func TestToolPolicyGlobMatchingE2E(t *testing.T) {
 	ev := evidence.NewSessionChain("sess-glob")
 
 	gw := mcpgw.NewGateway(pe, ev, approval.NewQueue(100), []mcpgw.UpstreamConfig{
-		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}},
+		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}, Capabilities: githubCapabilities},
 	})
 	srv := httptest.NewServer(withAuth(gw))
 	defer srv.Close()
@@ -472,7 +478,7 @@ func TestFullLifecycleE2E(t *testing.T) {
 	aq := approval.NewQueue(100)
 
 	gw := mcpgw.NewGateway(pe, ev, aq, []mcpgw.UpstreamConfig{
-		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}},
+		{Name: "github", URL: upstream.URL, Tools: []string{"github.*"}, Capabilities: githubCapabilities},
 	})
 	srv := httptest.NewServer(withAuth(gw))
 	defer srv.Close()
