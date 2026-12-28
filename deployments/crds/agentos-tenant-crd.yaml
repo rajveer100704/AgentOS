@@ -34,6 +34,14 @@ spec:
                         type: string
                       key:
                         type: string
+                      role:
+                        type: string
+                        enum: [viewer, operator, admin]
+                      principal:
+                        type: string
+                      scope:
+                        type: string
+                        enum: [tenant, global]
                 rateLimit:
                   type: object
                   properties:

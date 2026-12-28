@@ -196,7 +196,7 @@ func TestTenantValidator_ValidCreate(t *testing.T) {
 	v := &TenantValidator{}
 	tenant := &AegisFlowTenant{
 		Spec: TenantSpec{
-			APIKeySecrets: []SecretRef{{Name: "key-secret", Key: "api-key"}},
+			APIKeySecrets: []TenantKeyRef{{SecretRef: SecretRef{Name: "key-secret", Key: "api-key"}}},
 			RateLimit:     RateLimitSpec{RequestsPerMinute: 100, TokensPerMinute: 50000},
 		},
 	}
@@ -209,7 +209,7 @@ func TestTenantValidator_NegativeRateLimit(t *testing.T) {
 	v := &TenantValidator{}
 	tenant := &AegisFlowTenant{
 		Spec: TenantSpec{
-			APIKeySecrets: []SecretRef{{Name: "key-secret", Key: "api-key"}},
+			APIKeySecrets: []TenantKeyRef{{SecretRef: SecretRef{Name: "key-secret", Key: "api-key"}}},
 			RateLimit:     RateLimitSpec{RequestsPerMinute: -5},
 		},
 	}
@@ -234,7 +234,7 @@ func TestTenantValidator_EmptySecretName(t *testing.T) {
 	v := &TenantValidator{}
 	tenant := &AegisFlowTenant{
 		Spec: TenantSpec{
-			APIKeySecrets: []SecretRef{{Name: "", Key: "api-key"}},
+			APIKeySecrets: []TenantKeyRef{{SecretRef: SecretRef{Name: "", Key: "api-key"}}},
 		},
 	}
 	if _, err := v.ValidateCreate(context.Background(), tenant); err == nil {

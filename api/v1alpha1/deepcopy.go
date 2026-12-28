@@ -175,7 +175,7 @@ func (in *AegisFlowTenant) DeepCopyInto(out *AegisFlowTenant) {
 func (in *TenantSpec) DeepCopyInto(out *TenantSpec) {
 	*out = *in
 	if in.APIKeySecrets != nil {
-		out.APIKeySecrets = make([]SecretRef, len(in.APIKeySecrets))
+		out.APIKeySecrets = make([]TenantKeyRef, len(in.APIKeySecrets))
 		copy(out.APIKeySecrets, in.APIKeySecrets)
 	}
 	out.RateLimit = in.RateLimit

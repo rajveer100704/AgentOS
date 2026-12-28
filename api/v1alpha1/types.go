@@ -155,10 +155,31 @@ type AegisFlowTenant struct {
 
 type TenantSpec struct {
 	DisplayName   string            `json:"displayName,omitempty"`
-	APIKeySecrets []SecretRef       `json:"apiKeySecrets,omitempty"`
+	APIKeySecrets []TenantKeyRef    `json:"apiKeySecrets,omitempty"`
 	RateLimit     RateLimitSpec     `json:"rateLimit,omitempty"`
 	AllowedModels []string          `json:"allowedModels,omitempty"`
 	Budget        *TenantBudgetSpec `json:"budget,omitempty"`
+}
+
+// TenantKeyRef points to an API key and says who holds it and what it may do.
+type TenantKeyRef struct {
+	SecretRef `json:",inline"`
+	// Role is viewer, operator (the default) or admin.
+	Role string `json:"role,omitempty"`
+	// Principal names the one person or agent that holds the key.
+	Principal string `json:"principal,omitempty"`
+	// Scope is tenant (the default) or global.
+	Scope string `json:"scope,omitempty"`
+}
+
+// ValidTenantKeyRole reports whether role is allowed in a TenantKeyRef.
+func ValidTenantKeyRole(role string) bool {
+	return role == "" || role == "viewer" || role == "operator" || role == "admin"
+}
+
+// ValidTenantKeyScope reports whether scope is allowed in a TenantKeyRef.
+func ValidTenantKeyScope(scope string) bool {
+	return scope == "" || scope == "tenant" || scope == "global"
 }
 
 type RateLimitSpec struct {

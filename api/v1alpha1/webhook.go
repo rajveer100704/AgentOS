@@ -167,6 +167,15 @@ func validateTenant(t *AegisFlowTenant) (admission.Warnings, error) {
 		if ref.Name == "" {
 			errs = append(errs, fmt.Sprintf("spec.apiKeySecrets[%d].name must not be empty", i))
 		}
+		if ref.Key == "" {
+			errs = append(errs, fmt.Sprintf("spec.apiKeySecrets[%d].key must not be empty", i))
+		}
+		if !ValidTenantKeyRole(ref.Role) {
+			errs = append(errs, fmt.Sprintf("spec.apiKeySecrets[%d].role must be one of [viewer, operator, admin], got %q", i, ref.Role))
+		}
+		if !ValidTenantKeyScope(ref.Scope) {
+			errs = append(errs, fmt.Sprintf("spec.apiKeySecrets[%d].scope must be one of [tenant, global], got %q", i, ref.Scope))
+		}
 	}
 
 	if len(errs) > 0 {
