@@ -106,18 +106,18 @@ echo ""
 echo "  Checking approval queue..."
 APPROVALS=$(curl -sf "${ADMIN_URL}/admin/v1/approvals" \
   -H "X-API-Key: ${API_KEY}" 2>&1) || APPROVALS="[]"
-PENDING=$(echo "$APPROVALS" | jq 'length' 2>/dev/null || echo "0")
+PENDING=$(echo "$APPROVALS" | jq '.pending | length' 2>/dev/null || echo "0")
 echo "  Pending approvals: ${PENDING}"
 
 if [ "$PENDING" != "0" ] && [ "$PENDING" != "" ]; then
-  APPROVAL_ID=$(echo "$APPROVALS" | jq -r '.[0].id // empty' 2>/dev/null)
+  APPROVAL_ID=$(echo "$APPROVALS" | jq -r '.pending[0].id // empty' 2>/dev/null)
   if [ -n "$APPROVAL_ID" ]; then
     echo ""
     echo -e "  ${YELLOW}Approving action ${APPROVAL_ID}...${NC}"
     APPROVE_RESP=$(curl -sf -X POST "${ADMIN_URL}/admin/v1/approvals/${APPROVAL_ID}/approve" \
       -H "X-API-Key: ${API_KEY}" \
       -H "Content-Type: application/json" \
-      -d '{"approver": "demo-operator", "reason": "Approved during realworld demo"}' 2>&1) || APPROVE_RESP=""
+      -d '{"comment": "Approved during realworld demo"}' 2>&1) || APPROVE_RESP=""
     echo "  Approval result: $(echo "$APPROVE_RESP" | jq -r '.status // .' 2>/dev/null || echo "$APPROVE_RESP")"
   fi
 fi
@@ -173,7 +173,7 @@ SESSION_COUNT=$(echo "$SESSIONS" | jq 'length' 2>/dev/null || echo "0")
 echo "  Evidence sessions recorded: ${SESSION_COUNT}"
 
 if [ "$SESSION_COUNT" != "0" ] && [ "$SESSION_COUNT" != "" ]; then
-  SESSION_ID=$(echo "$SESSIONS" | jq -r '.[0].id // empty' 2>/dev/null)
+  SESSION_ID=$(echo "$SESSIONS" | jq -r '.[-1].session_id // empty' 2>/dev/null)
   if [ -n "$SESSION_ID" ]; then
     echo "  Latest session: ${SESSION_ID}"
 

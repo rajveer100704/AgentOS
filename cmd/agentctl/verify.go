@@ -6,11 +6,17 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"github.com/saivedant169/AegisFlow/internal/evidence"
 )
 
 func cmdVerify(adminURL string, args []string) {
 	sessionID := ""
 	for i := 0; i < len(args); i++ {
+		if args[i] == "--file" && i+1 < len(args) {
+			verifyArchiveFile(args[i+1])
+			return
+		}
 		if args[i] == "--session" && i+1 < len(args) {
 			sessionID = args[i+1]
 			i++
@@ -48,6 +54,25 @@ func cmdVerify(adminURL string, args []string) {
 	}
 
 	printVerifyResult(result)
+}
+
+// verifyArchiveFile checks an evidence archive without a server.
+func verifyArchiveFile(name string) {
+	f, err := os.Open(name)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
+	defer f.Close()
+	result, err := evidence.VerifyArchive(f)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error reading %s: %v\n", name, err)
+		os.Exit(1)
+	}
+	printVerifyResult(VerifyResponse(result))
+	if !result.Valid {
+		os.Exit(1)
+	}
 }
 
 // VerifyResponse matches the evidence.VerifyResult JSON structure.

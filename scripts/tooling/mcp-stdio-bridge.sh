@@ -15,6 +15,12 @@
 AGENTOS_MCP_URL="${AGENTOS_MCP_URL:-http://localhost:8082/mcp}"
 CURL_MAX_TIME="${AGENTOS_MCP_TIMEOUT:-30}"
 
+# Tool calls that can change something need an API key bound to a principal.
+AUTH_HEADER=()
+if [ -n "${AGENTOS_API_KEY:-}" ]; then
+  AUTH_HEADER=(-H "X-API-Key: ${AGENTOS_API_KEY}")
+fi
+
 # extract_id pulls the JSON-RPC "id" token (string, number, or null) out of a
 # request line. Prints the raw JSON token, or nothing if there is no id (which
 # means the message is a notification and needs no response). Uses grep -oE for
@@ -32,6 +38,7 @@ while IFS= read -r line; do
 
   response=$(curl -s --max-time "$CURL_MAX_TIME" -X POST "$AGENTOS_MCP_URL" \
     -H "Content-Type: application/json" \
+    ${AUTH_HEADER[@]+"${AUTH_HEADER[@]}"} \
     -d "$line" 2>/dev/null)
 
   if [ -n "$response" ]; then

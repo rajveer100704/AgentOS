@@ -28,9 +28,21 @@ data:
           {{- if .Values.config.tenant.apiKeySecret.enabled }}
           - key_env: {{ .Values.config.tenant.apiKeySecret.envName | default "AGENTOS_DEFAULT_API_KEY" | quote }}
             role: {{ .Values.config.tenant.role | default "admin" | quote }}
+            {{- with .Values.config.tenant.principal }}
+            principal: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.tenant.scope }}
+            scope: {{ . | quote }}
+            {{- end }}
           {{- else }}
           - key: {{ .Values.config.tenant.apiKey | default "agentos-test-default-001" | quote }}
             role: {{ .Values.config.tenant.role | default "admin" | quote }}
+            {{- with .Values.config.tenant.principal }}
+            principal: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.config.tenant.scope }}
+            scope: {{ . | quote }}
+            {{- end }}
           {{- end }}
         rate_limit:
           requests_per_minute: {{ .Values.config.tenant.rateLimit.requestsPerMinute | default 60 }}

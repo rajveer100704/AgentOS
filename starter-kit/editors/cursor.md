@@ -29,7 +29,10 @@ Create `.cursor/mcp.json` in your project root:
   "mcpServers": {
     "AgentOS": {
       "command": "bash",
-      "args": ["/absolute/path/to/AgentOS/scripts/mcp-stdio-bridge.sh"]
+      "args": ["/absolute/path/to/AgentOS/scripts/tooling/mcp-stdio-bridge.sh"],
+      "env": {
+        "AGENTOS_API_KEY": "starter-agent-key-001"
+      }
     }
   }
 }
@@ -44,16 +47,21 @@ Add to your Cursor settings (`~/.cursor/mcp.json`):
   "mcpServers": {
     "AgentOS": {
       "command": "bash",
-      "args": ["/absolute/path/to/AgentOS/scripts/mcp-stdio-bridge.sh"]
+      "args": ["/absolute/path/to/AgentOS/scripts/tooling/mcp-stdio-bridge.sh"],
+      "env": {
+        "AGENTOS_API_KEY": "starter-agent-key-001"
+      }
     }
   }
 }
 ```
 
+`AGENTOS_API_KEY` identifies the agent. Without it the agent is anonymous, and AgentOS refuses every call that needs review or that can change something (error `-32004`). Use a key that has a `principal` in your AgentOS config. `starter-agent-key-001` is the one that `install.sh` creates; its role is `viewer`, so the agent cannot approve its own requests. Do not put the operator's key (`starter-key-001`) here, and do not commit a real key to your repository.
+
 The path must be absolute. Find it with:
 
 ```bash
-echo "$(cd AgentOS && pwd)/scripts/mcp-stdio-bridge.sh"
+echo "$(cd AgentOS && pwd)/scripts/tooling/mcp-stdio-bridge.sh"
 ```
 
 ## 3. Verify the connection
@@ -90,13 +98,17 @@ In Cursor's AI chat or inline edit, try:
 
 - Ensure `bash` is available at the default path
 - Ensure the bridge script path is absolute
-- Ensure `scripts/mcp-stdio-bridge.sh` is executable: `chmod +x scripts/mcp-stdio-bridge.sh`
+- Ensure `scripts/tooling/mcp-stdio-bridge.sh` is executable: `chmod +x scripts/tooling/mcp-stdio-bridge.sh`
 
 ### Agent seems to bypass AgentOS
 
 - Cursor may use its own built-in tools alongside MCP tools
 - AgentOS only governs actions that pass through the MCP bridge
 - For full coverage, configure Cursor to prefer MCP tools over built-in ones
+
+### "Tool call requires an API key bound to a principal"
+
+- Set `AGENTOS_API_KEY` in the `env` block, as in step 2, and restart Cursor
 
 ### Approval workflow
 
@@ -110,5 +122,5 @@ curl -s http://localhost:8081/admin/v1/approvals -H "X-API-Key: starter-key-001"
 curl -s -X POST http://localhost:8081/admin/v1/approvals/{id}/approve \
   -H "Content-Type: application/json" \
   -H "X-API-Key: starter-key-001" \
-  -d '{"reviewer":"your-name","comment":"Approved"}'
+  -d '{"comment":"Approved"}'
 ```

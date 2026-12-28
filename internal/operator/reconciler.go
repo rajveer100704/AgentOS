@@ -111,8 +111,21 @@ func (r *Reconciler) buildConfig(ctx context.Context) (*config.Config, error) {
 	}
 	var tenants []TenantInput
 	for _, t := range tenantList.Items {
+		var keys []TenantKeyInput
+		for i, ref := range t.Spec.APIKeySecrets {
+			// As for providers, the secret's key names the environment variable that the
+			// gateway reads. The secret itself never enters the ConfigMap.
+			if ref.Key == "" {
+				return nil, fmt.Errorf("tenant %q: apiKeySecrets[%d].key must not be empty", t.Name, i)
+			}
+			if !v1alpha1.ValidTenantKeyRole(ref.Role) || !v1alpha1.ValidTenantKeyScope(ref.Scope) {
+				return nil, fmt.Errorf("tenant %q: apiKeySecrets[%d]: invalid role %q or scope %q", t.Name, i, ref.Role, ref.Scope)
+			}
+			keys = append(keys, TenantKeyInput{KeyEnv: ref.Key, Role: ref.Role, Principal: ref.Principal, Scope: ref.Scope})
+		}
 		tenants = append(tenants, TenantInput{
 			ID:                t.Name,
+			Keys:              keys,
 			Name:              t.Spec.DisplayName,
 			RequestsPerMinute: t.Spec.RateLimit.RequestsPerMinute,
 			TokensPerMinute:   t.Spec.RateLimit.TokensPerMinute,

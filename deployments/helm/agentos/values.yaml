@@ -42,6 +42,10 @@ config:
     id: default
     name: Default Tenant
     role: admin
+    # Who holds the key. Needed to approve actions and for MCP calls that change something.
+    principal: ""
+    # Set to "global" to let the key read the data of all tenants. Default: its own tenant.
+    scope: ""
     # Demo key for local chart trials. Use apiKeySecret for production.
     apiKey: agentos-test-default-001
     rateLimit:

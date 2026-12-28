@@ -44,7 +44,9 @@ func (i *Interceptor) Evaluate(cmd string, args []string, workDir string) (*Resu
 		env := buildEnvelope(cmd, args, workDir)
 		env.PolicyDecision = envelope.DecisionBlock
 		if i.evidence != nil {
-			i.evidence.Record(env)
+			if _, err := i.evidence.Record(env); err != nil {
+				return nil, fmt.Errorf("recording evidence: %w", err)
+			}
 		}
 		return &Result{
 			Decision:   envelope.DecisionBlock,
@@ -61,12 +63,17 @@ func (i *Interceptor) Evaluate(cmd string, args []string, workDir string) (*Resu
 
 	// Record in evidence chain.
 	if i.evidence != nil {
-		i.evidence.Record(env)
+		if _, err := i.evidence.Record(env); err != nil {
+			return nil, fmt.Errorf("recording evidence: %w", err)
+		}
 	}
 
-	// If review is required, submit to approval queue.
+	// If review is required, submit to approval queue. A repeated command shares the
+	// request that is already waiting.
 	if decision == envelope.DecisionReview && i.approvals != nil {
-		i.approvals.Submit(env)
+		if _, err := i.approvals.SubmitOnce(env); err != nil {
+			return nil, fmt.Errorf("requesting approval: %w", err)
+		}
 	}
 
 	msg := fmt.Sprintf("%s: %s %s", decision, cmd, strings.Join(args, " "))

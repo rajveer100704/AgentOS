@@ -1,6 +1,7 @@
 package operator
 
 import (
+	"strings"
 	"time"
 
 	"github.com/saivedant169/AegisFlow/internal/config"
@@ -35,12 +36,24 @@ type RegionInput struct {
 
 // TenantInput represents the data extracted from an AegisFlowTenant CRD.
 type TenantInput struct {
-	ID                string
-	Name              string
+	ID   string
+	Name string
+	// APIKeys are plain keys. They get the operator role and no principal, so they
+	// cannot make MCP calls that change something. Use Keys for those.
 	APIKeys           []string
+	Keys              []TenantKeyInput
 	RequestsPerMinute int
 	TokensPerMinute   int
 	AllowedModels     []string
+}
+
+// TenantKeyInput is an API key with everything that authorization depends on.
+type TenantKeyInput struct {
+	Key       string // the key itself, or
+	KeyEnv    string // the environment variable that holds it
+	Role      string // "" means operator, as in the config file
+	Principal string
+	Scope     string // "" means tenant; global must be asked for
 }
 
 // PolicyInput represents the data extracted from an AegisFlowPolicy CRD.
@@ -110,9 +123,18 @@ func BuildConfig(gw GatewayInput, providers []ProviderInput, routes []RouteInput
 
 	// Tenants
 	for _, t := range tenants {
-		apiKeys := make([]config.APIKeyEntry, len(t.APIKeys))
-		for j, k := range t.APIKeys {
-			apiKeys[j] = config.APIKeyEntry{Key: k, Role: "operator"}
+		apiKeys := make([]config.APIKeyEntry, 0, len(t.APIKeys)+len(t.Keys))
+		for _, k := range t.APIKeys {
+			apiKeys = append(apiKeys, config.APIKeyEntry{Key: k, Role: "operator"})
+		}
+		for _, k := range t.Keys {
+			role := k.Role
+			if role == "" {
+				role = "operator"
+			}
+			apiKeys = append(apiKeys, config.APIKeyEntry{
+				Key: k.Key, KeyEnv: k.KeyEnv, Role: role, Principal: strings.TrimSpace(k.Principal), Scope: k.Scope,
+			})
 		}
 		cfg.Tenants = append(cfg.Tenants, config.TenantConfig{
 			ID:      t.ID,

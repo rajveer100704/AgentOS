@@ -118,8 +118,17 @@ tenants:
   - id: "pr-writer-agent"
     name: "PR Writer Demo Agent"
     api_keys:
+      # The operator's key. Approving needs a principal. Scope "global" shows the data of
+      # all tenants; this setup has only one.
       - key: "pr-writer-key-001"
         role: "admin"
+        principal: "pr-writer-operator"
+        scope: "global"
+      # MCP calls that can change something need a key bound to a principal. The agent
+      # gets its own viewer key, so it cannot approve its own requests.
+      - key: "pr-writer-agent-key-001"
+        role: "viewer"
+        principal: "pr-writer-agent"
     rate_limit:
       requests_per_minute: 240
       tokens_per_minute: 400000
@@ -156,6 +165,17 @@ mcp_gateway:
     - name: "github-mock"
       url: "http://localhost:3000"
       tools: ["github.*"]
+      # What each tool can do, by exact name. A tool that is missing here is treated as
+      # one that could do anything.
+      capabilities:
+        github.list_repos: read
+        github.list_pull_requests: read
+        github.list_issues: read
+        github.create_branch: write
+        github.create_issue: write
+        github.create_pull_request: write
+        github.merge_pull_request: deploy
+        github.delete_repo: delete
 YAML
 pass "wrote configs/pr-writer.yaml"
 
@@ -204,7 +224,7 @@ pass "AgentOS healthy on :8080"
 # ---- 6. Start mock MCP server ----
 hdr "6) Starting mock MCP server"
 
-nohup node "$PROJECT_ROOT/scripts/mock-mcp-server.js" \
+nohup node "$PROJECT_ROOT/scripts/tooling/mock-mcp-server.js" \
     >"$LOG_DIR/mock-mcp.log" 2>&1 &
 MOCK_PID=$!
 echo "$MOCK_PID" > "$LOG_DIR/mock-mcp.pid"
@@ -229,7 +249,7 @@ pass "mock MCP server on :3000"
 # ---- 7. Write .mcp.json ----
 hdr "7) Writing .mcp.json"
 
-BRIDGE_PATH="$PROJECT_ROOT/scripts/mcp-stdio-bridge.sh"
+BRIDGE_PATH="$PROJECT_ROOT/scripts/tooling/mcp-stdio-bridge.sh"
 chmod +x "$BRIDGE_PATH" 2>/dev/null || true
 cat > "$PROJECT_ROOT/.mcp.json" <<JSON
 {
@@ -238,7 +258,8 @@ cat > "$PROJECT_ROOT/.mcp.json" <<JSON
       "command": "bash",
       "args": ["$BRIDGE_PATH"],
       "env": {
-        "AGENTOS_MCP_URL": "http://localhost:8082/mcp"
+        "AGENTOS_MCP_URL": "http://localhost:8082/mcp",
+        "AGENTOS_API_KEY": "pr-writer-agent-key-001"
       }
     }
   }

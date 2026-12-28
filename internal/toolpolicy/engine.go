@@ -100,11 +100,18 @@ func (e *Engine) matches(rule ToolRule, env *envelope.ActionEnvelope) bool {
 	}
 
 	// Capability match (optional)
-	if rule.Capability != "" && rule.Capability != "*" {
-		if rule.Capability != string(env.RequestedCapability) {
-			return false
-		}
-	}
+	return capabilityMatches(rule, env.RequestedCapability)
+}
 
-	return true
+// capabilityMatches compares a rule's capability with the action's. An action with
+// no declared capability could be anything, so it matches a capability rule that
+// blocks or reviews and never one that allows.
+func capabilityMatches(rule ToolRule, capability envelope.Capability) bool {
+	if rule.Capability == "" || rule.Capability == "*" {
+		return true
+	}
+	if !capability.Declared() {
+		return envelope.Decision(rule.Decision) != envelope.DecisionAllow
+	}
+	return rule.Capability == string(capability)
 }

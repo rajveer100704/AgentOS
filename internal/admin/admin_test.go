@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/saivedant169/AegisFlow/internal/authz"
 	"github.com/saivedant169/AegisFlow/internal/config"
 	"github.com/saivedant169/AegisFlow/internal/envelope"
 	"github.com/saivedant169/AegisFlow/internal/provider"
@@ -75,8 +76,8 @@ func newIntegrationAdminServer() *Server {
 	cfg := &config.Config{
 		Tenants: []config.TenantConfig{
 			{ID: "viewer-tenant", Name: "Viewer", APIKeys: []config.APIKeyEntry{{Key: "viewer-key", Role: "viewer"}}},
-			{ID: "operator-tenant", Name: "Operator", APIKeys: []config.APIKeyEntry{{Key: "operator-key", Role: "operator"}}},
-			{ID: "admin-tenant", Name: "Admin", APIKeys: []config.APIKeyEntry{{Key: "admin-key", Role: "admin"}}},
+			{ID: "operator-tenant", Name: "Operator", APIKeys: []config.APIKeyEntry{{Key: "operator-key", Role: "operator", Principal: "olivia"}}},
+			{ID: "admin-tenant", Name: "Admin", APIKeys: []config.APIKeyEntry{{Key: "admin-key", Role: "admin"}, {Key: "global-key", Role: "admin", Scope: config.ScopeGlobal}}},
 		},
 		Routes: []config.RouteConfig{
 			{Match: config.RouteMatch{Model: "mock"}, Providers: []string{"mock"}, Strategy: "priority"},
@@ -115,9 +116,9 @@ type stubApprovalProvider struct {
 	denyErr      error
 }
 
-func (s *stubApprovalProvider) Pending() interface{}          { return s.pendingItems }
-func (s *stubApprovalProvider) History(limit int) interface{} { return s.historyItems }
-func (s *stubApprovalProvider) Get(id string) (interface{}, error) {
+func (s *stubApprovalProvider) Pending(authz.Caller) interface{}      { return s.pendingItems }
+func (s *stubApprovalProvider) History(authz.Caller, int) interface{} { return s.historyItems }
+func (s *stubApprovalProvider) Get(_ authz.Caller, id string) (interface{}, error) {
 	for _, item := range s.pendingItems {
 		if item["id"] == id {
 			return item, nil
@@ -130,43 +131,43 @@ func (s *stubApprovalProvider) Get(id string) (interface{}, error) {
 	}
 	return nil, errors.New("not found")
 }
-func (s *stubApprovalProvider) Approve(id, reviewer, comment string) (interface{}, error) {
+func (s *stubApprovalProvider) Approve(caller authz.Caller, id, comment string) (interface{}, error) {
 	if s.approveErr != nil {
 		return nil, s.approveErr
 	}
-	return map[string]interface{}{"id": id, "status": "approved", "reviewer": reviewer}, nil
+	return map[string]interface{}{"id": id, "status": "approved", "reviewer": caller.Principal}, nil
 }
-func (s *stubApprovalProvider) Deny(id, reviewer, comment string) (interface{}, error) {
+func (s *stubApprovalProvider) Deny(caller authz.Caller, id, comment string) (interface{}, error) {
 	if s.denyErr != nil {
 		return nil, s.denyErr
 	}
-	return map[string]interface{}{"id": id, "status": "denied", "reviewer": reviewer}, nil
+	return map[string]interface{}{"id": id, "status": "denied", "reviewer": caller.Principal}, nil
 }
 func (s *stubApprovalProvider) Submit(env interface{}) (string, error) { return "sub-1", nil }
 
 type stubEvidenceProvider struct{}
 
-func (s *stubEvidenceProvider) ExportSession(id string) (interface{}, error) {
+func (s *stubEvidenceProvider) ExportSession(_ authz.Caller, id string) (interface{}, error) {
 	if id == "missing" {
 		return nil, errors.New("session not found")
 	}
 	return map[string]interface{}{"session_id": id, "records": []interface{}{}}, nil
 }
-func (s *stubEvidenceProvider) VerifySession(id string) (interface{}, error) {
+func (s *stubEvidenceProvider) VerifySession(_ authz.Caller, id string) (interface{}, error) {
 	return map[string]interface{}{"valid": true, "total_records": 5}, nil
 }
-func (s *stubEvidenceProvider) ListSessions() interface{} {
+func (s *stubEvidenceProvider) ListSessions(authz.Caller) interface{} {
 	return []map[string]interface{}{
 		{"session_id": "sess-1", "total_actions": 3},
 	}
 }
-func (s *stubEvidenceProvider) RenderReport(id string) (string, error) {
+func (s *stubEvidenceProvider) RenderReport(_ authz.Caller, id string) (string, error) {
 	if id == "missing" {
 		return "", errors.New("session not found")
 	}
 	return "# Evidence Report: " + id, nil
 }
-func (s *stubEvidenceProvider) RenderHTMLReport(id string) (string, error) {
+func (s *stubEvidenceProvider) RenderHTMLReport(_ authz.Caller, id string) (string, error) {
 	if id == "missing" {
 		return "", errors.New("session not found")
 	}
@@ -175,16 +176,16 @@ func (s *stubEvidenceProvider) RenderHTMLReport(id string) (string, error) {
 
 type stubBudgetProvider struct{}
 
-func (s *stubBudgetProvider) AllStatuses() interface{} {
+func (s *stubBudgetProvider) AllStatuses(authz.Caller) interface{} {
 	return []map[string]interface{}{{"tenant": "t1", "spent": 42.0}}
 }
-func (s *stubBudgetProvider) ForecastAll() interface{} {
+func (s *stubBudgetProvider) ForecastAll(authz.Caller) interface{} {
 	return []map[string]interface{}{{"tenant": "t1", "projected": 100.0}}
 }
 
 type stubCostOptProvider struct{}
 
-func (s *stubCostOptProvider) Recommendations() interface{} {
+func (s *stubCostOptProvider) Recommendations(authz.Caller) interface{} {
 	return []map[string]interface{}{{"type": "downgrade", "savings": 30.0}}
 }
 
@@ -322,6 +323,7 @@ func TestHandleTestAction_Allow(t *testing.T) {
 
 	payload := []byte(`{"protocol":"mcp","tool":"list_repos","target":"github.com/org","capability":"read"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/test-action", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
@@ -352,6 +354,7 @@ func TestHandleTestAction_Block(t *testing.T) {
 
 	payload := []byte(`{"protocol":"shell","tool":"rm","target":"/etc","capability":"delete"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/test-action", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
@@ -374,6 +377,7 @@ func TestHandleTestAction_Review(t *testing.T) {
 
 	payload := []byte(`{"protocol":"git","tool":"push","target":"main","capability":"deploy"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/test-action", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
@@ -398,6 +402,7 @@ func TestHandleTestAction_MissingFields(t *testing.T) {
 
 	payload := []byte(`{"protocol":"mcp"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/test-action", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
@@ -413,6 +418,7 @@ func TestHandleTestActionInvalidJSON(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/test-action", bytes.NewReader([]byte(`{`)))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
@@ -579,6 +585,7 @@ func TestTenantsEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/tenants", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -610,6 +617,7 @@ func TestViolationsEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/violations", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -706,6 +714,7 @@ func TestApprovalsPendingEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/approvals", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -719,6 +728,7 @@ func TestApprovalsHistoryEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/approvals/history", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -732,6 +742,7 @@ func TestApprovalsGetEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/approvals/appr-1", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -745,6 +756,7 @@ func TestApprovalsGetNotFound(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/approvals/nonexistent", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -792,6 +804,7 @@ func TestEvidenceSessionsEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/evidence/sessions", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -805,6 +818,7 @@ func TestEvidenceExportEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/evidence/sessions/sess-1/export", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -818,6 +832,7 @@ func TestEvidenceExportNotFound(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/evidence/sessions/missing/export", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -831,6 +846,7 @@ func TestEvidenceVerifyEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/evidence/sessions/sess-1/verify", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
@@ -907,6 +923,7 @@ func TestAnalyticsEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/analytics", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -918,6 +935,7 @@ func TestAnalyticsRealtimeEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/analytics/realtime", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -929,6 +947,7 @@ func TestAlertsEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/alerts", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -964,6 +983,7 @@ func TestBudgetsEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/budgets", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -975,6 +995,7 @@ func TestCostRecommendationsEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/cost-recommendations", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -986,6 +1007,7 @@ func TestCredentialsListEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/credentials", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -997,7 +1019,7 @@ func TestCredentialRevokeEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/credentials/cred-1/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1009,7 +1031,7 @@ func TestCredentialRevokeNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/credentials/nonexistent/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1041,6 +1063,7 @@ func TestManifestListEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/manifests", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1052,6 +1075,7 @@ func TestManifestGetEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/manifests/m-1", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1063,6 +1087,7 @@ func TestManifestGetNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/manifests/nonexistent", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1074,6 +1099,7 @@ func TestManifestDriftEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/manifests/m-1/drift", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1085,7 +1111,7 @@ func TestManifestDeactivateEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodDelete, "/admin/v1/manifests/m-1", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1098,6 +1124,7 @@ func TestManifestCreateEndpoint(t *testing.T) {
 	router := server.Router()
 	payload := []byte(`{"task_id":"task-1","description":"test manifest","allowed_tools":["git.*"],"risk_tier":"low"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/manifests", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -1111,6 +1138,7 @@ func TestManifestCreateMissingTaskID(t *testing.T) {
 	router := server.Router()
 	payload := []byte(`{"description":"no task id"}`)
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/manifests", bytes.NewReader(payload))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -1123,6 +1151,7 @@ func TestManifestCreateInvalidJSON(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/manifests", bytes.NewReader([]byte(`{`)))
+	req.Header.Set("X-API-Key", "global-key")
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
@@ -1139,6 +1168,7 @@ func TestActionWhyEndpoint(t *testing.T) {
 	RecordActionTrace("act-1", map[string]interface{}{"decision": "allow", "action": "test"})
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/actions/act-1/why", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1150,6 +1180,7 @@ func TestActionWhyNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/actions/nonexistent/why", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1166,6 +1197,7 @@ func TestTicketsListEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/tickets", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1177,7 +1209,7 @@ func TestTicketRevokeEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/tickets/tkt-1/revoke", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1189,6 +1221,7 @@ func TestTicketVerifyEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/tickets/tkt-1/verify", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1200,6 +1233,7 @@ func TestTicketVerifyNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/tickets/nonexistent/verify", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1226,6 +1260,7 @@ func TestSessionRiskEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/sessions/sess-1/risk", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1237,6 +1272,7 @@ func TestSessionRiskNotFound(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/sessions/unknown/risk", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusNotFound {
@@ -1272,7 +1308,7 @@ func TestResilienceBackupCreateEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/resilience/backup", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusCreated {
@@ -1284,6 +1320,7 @@ func TestResilienceBackupsListEndpoint(t *testing.T) {
 	server := newFullAdminServer()
 	router := server.Router()
 	req := httptest.NewRequest(http.MethodGet, "/admin/v1/resilience/backups", nil)
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 	if w.Code != http.StatusOK {
@@ -1311,7 +1348,7 @@ func TestPolicyVersionRollbackEndpoint(t *testing.T) {
 	router := server.Router()
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/v1/policy-versions/1/rollback", nil)
-	req.Header.Set("X-API-Key", "operator-key")
+	req.Header.Set("X-API-Key", "global-key")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 

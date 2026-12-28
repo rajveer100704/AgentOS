@@ -32,6 +32,7 @@ import (
 	"github.com/saivedant169/AegisFlow/internal/costopt"
 	"github.com/saivedant169/AegisFlow/internal/credential"
 	"github.com/saivedant169/AegisFlow/internal/edgeproxy"
+	"github.com/saivedant169/AegisFlow/internal/envelope"
 	"github.com/saivedant169/AegisFlow/internal/eval"
 	"github.com/saivedant169/AegisFlow/internal/evidence"
 	"github.com/saivedant169/AegisFlow/internal/federation"
@@ -272,7 +273,7 @@ func main() {
 		for tenantID, tb := range cfg.Budgets.Tenants {
 			if tb.Monthly > 0 {
 				budgetScopes = append(budgetScopes, budget.SpendScope{
-					Scope: "tenant", ScopeID: tenantID,
+					Scope: "tenant", ScopeID: tenantID, TenantID: tenantID,
 					Limit:   tb.Monthly,
 					AlertAt: tb.AlertAt, WarnAt: tb.WarnAt,
 				})
@@ -280,7 +281,7 @@ func main() {
 			for model, mb := range tb.Models {
 				if mb.Monthly > 0 {
 					budgetScopes = append(budgetScopes, budget.SpendScope{
-						Scope: "tenant_model", ScopeID: tenantID + ":" + model,
+						Scope: "tenant_model", ScopeID: tenantID + ":" + model, TenantID: tenantID,
 						Limit:   mb.Monthly,
 						AlertAt: mb.AlertAt, WarnAt: mb.WarnAt,
 					})
@@ -542,9 +543,23 @@ func main() {
 	}
 
 	// Evidence chain
-	evidenceChain := evidence.NewSessionChain("agentos-main")
-	evidenceAdapter := evidence.NewAdminAdapter(evidenceChain)
-	log.Printf("[init] evidence chain enabled (session: %s)", evidenceChain.SessionID())
+	tenantIDs := make([]string, len(cfg.Tenants))
+	for i, t := range cfg.Tenants {
+		tenantIDs[i] = t.ID
+	}
+	evidenceLedger, err := evidence.NewLedger("agentos-main", tenantIDs, evidence.Limits{
+		MaxRecords: cfg.Evidence.MaxRecords,
+		MaxBytes:   cfg.Evidence.MaxBytes,
+		ArchiveDir: cfg.Evidence.ArchiveDir,
+	})
+	if err != nil {
+		log.Fatalf("failed to open the evidence store: %v", err)
+	}
+	evidenceAdapter := evidence.NewAdminAdapter(evidenceLedger)
+	log.Printf("[init] evidence enabled (%d chains, archive: %q)", len(tenantIDs)+1, cfg.Evidence.ArchiveDir)
+	if cfg.MCPGateway.Enabled && cfg.Evidence.ArchiveDir == "" {
+		log.Printf("[init] WARNING: evidence.archive_dir is not set. Evidence is lost on restart, and once a tenant's chain is full the MCP gateway refuses that tenant's calls.")
+	}
 
 	// Approval queue
 	approvalQueue := approval.NewQueue(1000)
@@ -796,26 +811,21 @@ func main() {
 				URL:   u.URL,
 				Tools: u.Tools,
 			}
-		}
-		toolPolicyEngine := toolpolicy.NewEngine(nil, cfg.ToolPolicies.DefaultDecision)
-		if cfg.ToolPolicies.Enabled {
-			rules := make([]toolpolicy.ToolRule, len(cfg.ToolPolicies.Rules))
-			for i, r := range cfg.ToolPolicies.Rules {
-				rules[i] = toolpolicy.ToolRule{
-					Protocol:   r.Protocol,
-					Tool:       r.Tool,
-					Target:     r.Target,
-					Capability: r.Capability,
-					Decision:   r.Decision,
-				}
+			upstreams[i].Capabilities = make(map[string]envelope.Capability, len(u.Capabilities))
+			for tool, c := range u.Capabilities {
+				upstreams[i].Capabilities[tool] = envelope.Capability(c)
 			}
-			toolPolicyEngine = toolpolicy.NewEngine(rules, cfg.ToolPolicies.DefaultDecision)
+			if len(u.Capabilities) == 0 {
+				log.Printf("[init] WARNING: MCP upstream %q declares no tool capabilities. Its tools are treated as able to do anything, so they all need a key with a principal.", u.Name)
+			}
 		}
-		mcpGateway := mcpgw.NewGateway(toolPolicyEngine, nil, approvalQueue, upstreams)
+		// The gateway shares the engine with the admin API, so that a reload or rollback of
+		// the tool policies also applies to MCP calls.
+		mcpGateway := mcpgw.NewGateway(tpEngine, evidenceLedger, approvalQueue, upstreams)
 		mcpAddr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.MCPGateway.Port)
 		mcpSrv := &http.Server{
 			Addr:         mcpAddr,
-			Handler:      mcpGateway,
+			Handler:      middleware.OptionalAuth(cfg)(mcpGateway),
 			ReadTimeout:  cfg.Server.ReadTimeout,
 			WriteTimeout: cfg.Server.WriteTimeout,
 		}
@@ -852,7 +862,7 @@ func main() {
 	if cfg.Server.GRPCPort > 0 {
 		grpcAddr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.Server.GRPCPort)
 		var err error
-		grpcSrv, err = grpcgw.StartServer(grpcAddr, pe, credRegistry, evidenceChain)
+		grpcSrv, err = grpcgw.StartServer(grpcAddr, pe, credRegistry, evidenceLedger.Unattributed())
 		if err != nil {
 			log.Fatalf("failed to start gRPC gateway: %v", err)
 		}

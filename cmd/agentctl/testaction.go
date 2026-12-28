@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -92,14 +93,26 @@ func cmdTestAction(adminURL string, args []string) {
 		return
 	}
 
-	// Try remote evaluation first
-	result, err := remoteTestAction(adminURL, protocol, tool, target, capability, params)
+	result, err := evaluateTestAction(adminURL, protocol, tool, target, capability, params)
 	if err != nil {
-		// Fall back to local evaluation
-		result = localTestAction(protocol, tool, target, capability, params)
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
 	}
-
 	printTestActionResult(result)
+}
+
+// errUnreachable means that no admin server answered.
+var errUnreachable = errors.New("admin server not reachable")
+
+// evaluateTestAction asks the admin server, and evaluates locally only if there is
+// none. If the server answers with an error, that is the result: a local evaluation
+// would show a decision and an approval ID that the server does not know about.
+func evaluateTestAction(adminURL, protocol, tool, target, capability string, params map[string]string) (*testActionResult, error) {
+	result, err := remoteTestAction(adminURL, protocol, tool, target, capability, params)
+	if errors.Is(err, errUnreachable) {
+		return localTestAction(protocol, tool, target, capability, params), nil
+	}
+	return result, err
 }
 
 func remoteTestAction(adminURL, protocol, tool, target, capability string, params map[string]string) (*testActionResult, error) {
@@ -117,17 +130,25 @@ func remoteTestAction(adminURL, protocol, tool, target, capability string, param
 
 	resp, err := client.Post(adminURL+"/admin/v1/test-action", "application/json", bytes.NewReader(data))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %v", errUnreachable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("server returned %d", resp.StatusCode)
+		var body struct {
+			Error struct {
+				Message string `json:"message"`
+			} `json:"error"`
+		}
+		if json.NewDecoder(resp.Body).Decode(&body) != nil || body.Error.Message == "" {
+			body.Error.Message = "no details"
+		}
+		return nil, fmt.Errorf("server returned %d: %s", resp.StatusCode, body.Error.Message)
 	}
 
 	var result testActionResult
 	if err := json.NewDecoder(resp.Body).Decode(&result); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("reading the server's answer: %w", err)
 	}
 	return &result, nil
 }

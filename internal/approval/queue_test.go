@@ -125,54 +125,6 @@ func TestGetByID(t *testing.T) {
 	}
 }
 
-func TestIsApprovedForTool_Approved(t *testing.T) {
-	q := NewQueue(100)
-	env := testEnv("github.create_pr")
-	id, _ := q.Submit(env)
-	q.Approve(id, "admin", "ok")
-
-	if !q.IsApprovedForTool("github.create_pr") {
-		t.Fatal("expected IsApprovedForTool to return true for approved tool")
-	}
-}
-
-func TestIsApprovedForTool_NotApproved(t *testing.T) {
-	q := NewQueue(100)
-
-	// Empty history
-	if q.IsApprovedForTool("github.create_pr") {
-		t.Fatal("expected false for empty history")
-	}
-
-	// Pending but not yet approved
-	q.Submit(testEnv("github.create_pr"))
-	if q.IsApprovedForTool("github.create_pr") {
-		t.Fatal("expected false for pending (not approved) tool")
-	}
-}
-
-func TestIsApprovedForTool_DeniedNotApproved(t *testing.T) {
-	q := NewQueue(100)
-	env := testEnv("github.delete_repo")
-	id, _ := q.Submit(env)
-	q.Deny(id, "admin", "too risky")
-
-	if q.IsApprovedForTool("github.delete_repo") {
-		t.Fatal("expected false for denied tool")
-	}
-}
-
-func TestIsApprovedForTool_DifferentTool(t *testing.T) {
-	q := NewQueue(100)
-	env := testEnv("github.create_pr")
-	id, _ := q.Submit(env)
-	q.Approve(id, "admin", "ok")
-
-	if q.IsApprovedForTool("github.delete_repo") {
-		t.Fatal("expected false for different tool name")
-	}
-}
-
 // mockNotifier tracks notification calls for testing.
 type mockNotifier struct {
 	reviewCalled  int

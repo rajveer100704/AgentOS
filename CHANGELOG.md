@@ -4,6 +4,49 @@ All notable changes to AgentOS will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project loosely follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) while it is pre-1.0.
 
+## [Unreleased]
+
+### Security
+
+- **An MCP approval now authorizes one exact call, once.** Previously, any past approval for a tool name let every later call to that tool through, whatever its arguments, caller or age. Approvals are now bound to a fingerprint of the tenant, principal, session, task, protocol, tool, target, capability, resource and arguments. They are used up atomically and expire with the request. `Queue.IsApprovedForTool` is replaced by `Queue.Reserve` and `Queue.Consume`.
+- **The admin API no longer shows tenant data to anonymous callers or other tenants.** Evidence, approvals, audit, usage, requests, violations, budgets, analytics, alerts and tenants need an API key and cover only its tenant, in REST and GraphQL. Data that names no tenant (credentials, tickets, manifests, traces, session risk, backups) needs a key with the new `scope: global`. No role implies that scope.
+- **GraphQL requires authentication, and its mutations require the operator role.** Anyone who could reach the admin port could change rollouts.
+- **A reviewer is always the authenticated principal.** A key without a principal can no longer approve or deny under a name from the request body. Reviewers decide only for their own tenant. Decisions and refused attempts are in the audit log.
+- **MCP tool capabilities are declared, not guessed from tool names.** A tool called `get_and_delete` used to count as a read. Undeclared tools now count as able to do anything. The GitHub gate no longer guesses either.
+- **Evidence is bounded, separated by tenant, and redacted.** Each tenant has its own hash chain with limits on records and bytes. With `evidence.archive_dir`, records are written to an append-only file first; without it, a full chain refuses new actions instead of losing records. Secrets in parameters are removed before hashing.
+- **Anonymous SSE sessions are isolated from each other.** They get a token that must accompany every message.
+- `Authorization: bearer` works in any case. Malformed, unsupported or ambiguous credentials get a 401 instead of being treated as anonymous.
+- Reloading or rolling back tool policies now also applies to the MCP gateway. It used its own copy of the rules from startup. Because a rollback now affects every tenant's calls, it needs a key with `scope: global`, as does revoking credentials and tickets.
+- Dependencies and the Go version are updated to fix all vulnerabilities that `govulncheck` finds to be reachable.
+- **MCP calls that can change something need an attributable caller.** The MCP gateway now authenticates API keys, and refuses reviewed and non-read calls unless the key names a `principal` (error `-32004`). Anonymous reads that policy allows still work; an invalid key gets a 401.
+- The MCP gateway forwards the call it evaluated instead of the original bytes. Duplicate or differently cased JSON keys could show policy one tool and the upstream another.
+- MCP tool calls are recorded in the evidence chain. The chain existed but was not connected to the gateway.
+- An SSE session accepts messages only from the caller that opened it.
+- A reviewer cannot approve its own action, and a reviewer's authenticated principal overrides the name in the request body.
+
+### Fixed
+
+- If an approval request cannot be queued, the caller is told so (error `-32005`, or HTTP 503 from `test-action`) instead of being told that approval is pending.
+- Retrying a call while its approval is pending no longer queues another request, also when the retry and the decision happen at the same time.
+- An SSE stream is no longer cut by the server's write timeout (120 seconds by default). An approval given later than that ran the tool, but the caller did not get the result.
+- An approval is not lost if the call was never sent, for example because the upstream is down.
+- Submitting an approval whose ID or action already has one is refused and leaves the existing one unchanged (HTTP 409 from `test-action`).
+- MCP progress tokens reach the upstream on approved calls, and progress notifications reach the SSE client that asked for them.
+- The Kubernetes operator writes tenant API keys to the generated configuration, with their role, principal and scope. It used to leave them out, so the result did not load.
+- `agentctl` sends `AGENTOS_API_KEY` with every request, and `test-action` reports a server error instead of showing a local decision.
+- Evidence export returns JSON. It returned a base64 string.
+
+### Upgrading
+
+- Add `principal: "<name>"` to the API key of each MCP client that writes, and send the key as `X-API-Key`. The stdio bridge reads it from `AGENTOS_API_KEY`. Give reviewers a different key.
+- Give each reviewer's key a `principal`. The dashboard asks for an API key and keeps it for the browser tab.
+- Add `scope: global` to the keys of platform operators who need to see all tenants.
+- Declare `capabilities` for the tools of each MCP upstream. Until you do, anonymous reads are refused and `capability` rules that block apply to all its tools.
+- Set `evidence.archive_dir` in production.
+- Evidence session IDs are now `agentos-main.<tenant>`.
+- An approval is used up once the call was sent, even if its outcome is unknown (error `-32007`). Check the upstream before you approve it again.
+- Over SSE, an approval is valid only in the session that asked for it. Over direct HTTP, a client may send a stable `Mcp-Session-Id` header to narrow its approvals to a session.
+
 ## [0.8.0] - 2026-06-03
 
 Runtime-governance identity, an Anthropic-native gateway path, and operator DX. This release lets Claude Code and the Anthropic SDK route through AgentOS so their prompts are governed and audited before they reach a provider, surfaces policy decisions in Prometheus, adds a data-explorer policy pack, and sharpens the CLI and docs.

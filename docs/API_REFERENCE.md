@@ -19,6 +19,36 @@ AgentOS exposes two separate server ports:
 
 ## Admin API (port 8081)
 
+### Who may read what
+
+Send an API key as `X-API-Key: <key>` or `Authorization: Bearer <key>`. The scheme is not case-sensitive.
+
+| Data | Needs |
+|------|-------|
+| Server setup: `health`, `metrics`, `providers`, `policies`, `cache`, `rollouts`, `supply-chain`, `policy-versions`, `simulate`, `whoami` | nothing |
+| `usage`, `tenants`, `requests`, `violations`, `analytics`, `alerts`, `budgets`, `cost-recommendations`, `test-action`, `graphql` | any role; covers the key's tenant |
+| `approvals`, `evidence`, `audit` | role `operator`; covers the key's tenant |
+| `credentials`, `tickets`, `manifests`, `traces`, `edge/metrics`, `sessions/{id}/risk`, `actions/{id}/why`, `resilience/backups`, `federation/planes` | role `operator` and a key with `scope: global`, because this data does not say which tenant it belongs to. The same goes for revoking credentials and tickets and for rolling back the policy |
+
+A key with `scope: global` covers all tenants everywhere. No role implies it. An object of another tenant gives the same 404 as one that does not exist.
+
+To approve or deny, the key also needs a `principal`, which is recorded as the reviewer. A `reviewer` in the request body is ignored.
+
+An evidence session holds one tenant's records: `agentos-main.<tenant>`. Actions without a tenant are in `agentos-main`. An export has the records that are in memory; `archived_records` says how many older ones are only in the archive file, and `agentctl verify --file <archive>` checks that file.
+
+### Approval states
+
+`pending` → `approved` → `reserved` → `consumed`. A request can also end as `denied` or `expired`.
+
+| What happens to an approved call | Approval | Error code |
+|---|---|---|
+| The upstream answers, with a result or an error | `consumed` | the upstream's |
+| It was not sent: no upstream, no connection, evidence not recorded | back to `approved` | `-32003`, `-32000`, `-32005` |
+| It was sent, but the answer is lost or unreadable | `indeterminate`, which is final | `-32007` |
+| The same call arrives while the first one is running | unchanged | `-32006` |
+
+### Endpoints
+
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/health` | Admin server health check |

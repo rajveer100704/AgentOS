@@ -9,6 +9,55 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <script>
+  // The admin API needs an API key for tenant data. The key is kept for this browser tab
+  // only and is sent only to this server's admin API.
+  (function() {
+    var KEY = 'agentos-api-key';
+    var plainFetch = window.fetch.bind(window);
+    // Tool names, targets and tenants come from agents, and this page builds HTML from
+    // them. Quotes and backslashes are replaced instead of escaped, because an entity in
+    // an onclick attribute is decoded before the script runs.
+    var map = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '\u201d', "'": '\u2019', '\\': '\u2216', '`': '\u2019'};
+    function clean(v) {
+      if (typeof v === 'string') return v.replace(/[&<>"'\\`]/g, function(c) { return map[c]; });
+      if (Array.isArray(v)) return v.map(clean);
+      if (v && typeof v === 'object') {
+        var out = {};
+        Object.keys(v).forEach(function(k) { out[clean(k)] = clean(v[k]); });
+        return out;
+      }
+      return v;
+    }
+    function read() { try { return sessionStorage.getItem(KEY) || ''; } catch (e) { return ''; } }
+    window.fetch = function(url, opts) {
+      if (typeof url !== 'string' || url.indexOf('/admin/') !== 0) return plainFetch(url, opts);
+      opts = Object.assign({}, opts);
+      opts.headers = Object.assign({}, opts.headers);
+      if (read()) opts.headers['X-API-Key'] = read();
+      return plainFetch(url, opts).then(function(resp) {
+        var json = resp.json.bind(resp);
+        resp.json = function() { return json().then(clean); };
+        return resp;
+      });
+    };
+    window.setApiKey = function() {
+      var key = prompt('API key for the admin API. Leave empty to sign out.');
+      if (key === null) return;
+      try {
+        if (key.trim()) sessionStorage.setItem(KEY, key.trim()); else sessionStorage.removeItem(KEY);
+      } catch (e) { alert('This browser does not allow storing the key: ' + e.message); return; }
+      location.reload();
+    };
+    window.addEventListener('DOMContentLoaded', function() {
+      var b = document.createElement('button');
+      b.textContent = read() ? 'Change API key' : 'Enter API key to see tenant data';
+      b.onclick = window.setApiKey;
+      b.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:1000;padding:8px 14px;border-radius:6px;border:1px solid #888;cursor:pointer;';
+      document.body.appendChild(b);
+    });
+  })();
+</script>
+<script>
   (function() {
     try {
       var theme = localStorage.getItem('aegisflow-theme');
@@ -2421,8 +2470,8 @@ async function fetchApprovals() {
 
     const histResp = await fetch('/admin/v1/approvals/history');
     const histData = await histResp.json();
-    const history = Array.isArray(histData) ? histData : [];
-    document.getElementById('approvalsApprovedCount').textContent = history.filter(h => h.status === 'approved').length;
+    const history = Array.isArray(histData.history) ? histData.history : [];
+    document.getElementById('approvalsApprovedCount').textContent = history.filter(h => ['approved', 'reserved', 'consumed', 'indeterminate'].includes(h.status)).length;
 
     const tbody = document.getElementById('approvalsTable');
     if (pendingList.length === 0) {
@@ -2449,9 +2498,28 @@ async function fetchApprovals() {
   } catch (e) { console.error('fetchApprovals:', e); }
 }
 
+// The server takes the reviewer from the API key.
+async function decide(id, verb, comment) {
+  const resp = await fetch('/admin/v1/approvals/' + encodeURIComponent(id) + '/' + verb, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({comment: comment}) });
+  if (!resp.ok) {
+    const body = await resp.json().catch(() => ({}));
+    throw new Error((body.error && body.error.message) || ('HTTP ' + resp.status));
+  }
+}
+
+// A link cannot send the API key, so the report is fetched and then shown.
+async function viewReport(id) {
+  const tab = window.open('', '_blank');
+  try {
+    const resp = await fetch('/admin/v1/evidence/sessions/' + encodeURIComponent(id) + '/report.html');
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    tab.location = URL.createObjectURL(await resp.blob());
+  } catch (e) { tab.close(); alert('Report failed: ' + e.message); }
+}
+
 async function approveItem(id) {
   try {
-    await fetch('/admin/v1/approvals/' + id + '/approve', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({reviewer:'dashboard',comment:'Approved via dashboard'}) });
+    await decide(id, 'approve', 'Approved via dashboard');
     fetchApprovals();
   } catch (e) { alert('Approve failed: ' + e.message); }
 }
@@ -2460,7 +2528,7 @@ async function denyItem(id) {
   const reason = prompt('Reason for denial:');
   if (reason === null) return;
   try {
-    await fetch('/admin/v1/approvals/' + id + '/deny', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({reviewer:'dashboard',comment:reason}) });
+    await decide(id, 'deny', reason);
     fetchApprovals();
   } catch (e) { alert('Deny failed: ' + e.message); }
 }
@@ -2496,7 +2564,7 @@ async function fetchEvidence() {
         <td>${s.allowed || 0}</td>
         <td>${s.blocked || 0}</td>
         <td style="color:${valid ? 'var(--accent-green)' : 'var(--accent-red)'}">${valid ? 'Valid' : 'INVALID'}</td>
-        <td><a href="/admin/v1/evidence/sessions/${s.session_id}/report.html" target="_blank" style="color:var(--accent-blue);text-decoration:none;">View Report</a></td>
+        <td><a href="#" onclick="viewReport('${s.session_id}'); return false;" style="color:var(--accent-blue);text-decoration:none;">View Report</a></td>
       </tr>`;
     }).join('');
   } catch (e) { console.error('fetchEvidence:', e); }

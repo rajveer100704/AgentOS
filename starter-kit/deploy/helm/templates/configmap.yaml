@@ -23,6 +23,8 @@ data:
         api_keys:
           - key: "change-me-in-production"
             role: "admin"
+            principal: "operator"
+            scope: "global"  # this chart sets up a single tenant
         rate_limit:
           requests_per_minute: 120
           tokens_per_minute: 200000

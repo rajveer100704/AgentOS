@@ -61,7 +61,7 @@ echo ""
 echo -e "   Approving ${ENVELOPE_ID}..."
 curl -s -X POST "$ADMIN_URL/admin/v1/approvals/$ENVELOPE_ID/approve" \
   -H "Content-Type: application/json" "${AUTH[@]}" \
-  -d '{"reviewer":"demo-admin","comment":"Looks good, approved"}' | jq .
+  -d '{"comment":"Looks good, approved"}' | jq .
 pause
 
 echo -e "${BOLD}5. Agent runs a safe shell command (ALLOWED)${NC}"

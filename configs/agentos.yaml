@@ -71,6 +71,7 @@ tenants:
     api_keys:
       - key: "agentos-test-default-001"
         role: "admin"
+        principal: "default-admin"
       - "agentos-test-default-002"
     rate_limit:
       requests_per_minute: 10

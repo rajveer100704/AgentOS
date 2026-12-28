@@ -3,7 +3,11 @@ package analytics
 import (
 	"testing"
 	"time"
+
+	"github.com/saivedant169/AegisFlow/internal/authz"
 )
+
+var everything = authz.Caller{TenantID: "ops", Global: true}
 
 func TestAdminAdapterRealtimeSummary(t *testing.T) {
 	c := NewCollector(1)
@@ -12,7 +16,7 @@ func TestAdminAdapterRealtimeSummary(t *testing.T) {
 
 	c.Record(DataPoint{TenantID: "t1", Model: "m1", Provider: "p1", StatusCode: 200, LatencyMs: 100, Timestamp: time.Now()})
 
-	summary := adapter.RealtimeSummary()
+	summary := adapter.RealtimeSummary(everything)
 	if len(summary) == 0 {
 		t.Error("expected non-empty summary")
 	}
@@ -35,7 +39,7 @@ func TestAdminAdapterRecentAlerts(t *testing.T) {
 		}},
 	})
 
-	result := adapter.RecentAlerts(10)
+	result := adapter.RecentAlerts(everything, 10)
 	alerts, ok := result.([]*Alert)
 	if !ok {
 		t.Fatal("expected []*Alert")
@@ -73,8 +77,36 @@ func TestAdminAdapterDimensions(t *testing.T) {
 
 	c.Record(DataPoint{TenantID: "t1", Model: "m1", Provider: "p1", StatusCode: 200, LatencyMs: 100, Timestamp: time.Now()})
 
-	dims := adapter.Dimensions()
+	dims := adapter.Dimensions(everything)
 	if len(dims) != 4 {
 		t.Errorf("expected 4 dimensions, got %d", len(dims))
+	}
+}
+
+// Only the "tenant:<id>" dimension belongs to a tenant. The others add up everyone.
+func TestAdminAdapterShowsATenantOnlyItsOwnDimension(t *testing.T) {
+	c := NewCollector(1)
+	am := NewAlertManager(nil)
+	adapter := NewAdminAdapter(c, am)
+	var alerts []Alert
+	for _, tenant := range []string{"t1", "t1:x", "t2"} {
+		c.Record(DataPoint{TenantID: tenant, Model: "m1", Provider: "p1", Timestamp: time.Now()})
+		alerts = append(alerts, Alert{ID: tenant, Dimension: "tenant:" + tenant, Metric: "error_rate", State: "active"})
+	}
+	alerts = append(alerts, Alert{ID: "g", Dimension: "global", Metric: "error_rate", State: "active"})
+	am.ProcessAlerts(DetectionResult{Alerts: alerts})
+
+	admin := authz.Caller{TenantID: "t1", Role: "admin"}
+	if dims := adapter.Dimensions(admin); len(dims) != 1 || dims[0] != "tenant:t1" {
+		t.Errorf("dimensions: %v", dims)
+	}
+	if summary := adapter.RealtimeSummary(admin); len(summary) != 1 || summary["tenant:t1"] == nil {
+		t.Errorf("summary: %v", summary)
+	}
+	if got := adapter.RecentAlerts(admin, 10).([]*Alert); len(got) != 1 || got[0].ID != "t1" {
+		t.Errorf("alerts: %v", got)
+	}
+	if n := len(adapter.Dimensions(authz.Caller{})); n != 0 {
+		t.Errorf("an anonymous caller sees %d dimensions", n)
 	}
 }
