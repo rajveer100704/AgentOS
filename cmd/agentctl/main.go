@@ -16,7 +16,23 @@ const (
 	defaultAdminURL   = "http://localhost:8081"
 )
 
-var client = &http.Client{Timeout: 10 * time.Second}
+// client talks to the gateway and the admin API. Do not use it for other servers: it
+// sends the API key.
+var client = &http.Client{Timeout: 10 * time.Second, Transport: apiKeyTransport{}}
+
+const defaultAPIKey = "agentos-test-default-001"
+
+// apiKeyTransport adds the API key from AGENTOS_API_KEY to requests that have none.
+type apiKeyTransport struct{}
+
+func (apiKeyTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	// req.Response is set if this follows a redirect, which may lead to another server.
+	if req.Header.Get("X-API-Key") == "" && req.Response == nil {
+		req = req.Clone(req.Context())
+		req.Header.Set("X-API-Key", getEnv("AGENTOS_API_KEY", defaultAPIKey))
+	}
+	return http.DefaultTransport.RoundTrip(req)
+}
 
 func main() {
 	if len(os.Args) < 2 {
@@ -260,7 +276,9 @@ Commands:
 
 Environment:
   AGENTOS_GATEWAY_URL  Gateway URL (default: http://localhost:8080)
-  AGENTOS_ADMIN_URL    Admin URL (default: http://localhost:8081)`)
+  AGENTOS_ADMIN_URL    Admin URL (default: http://localhost:8081)
+  AGENTOS_API_KEY      API key. Reads cover its tenant, or all tenants if its scope is
+                       global. Approving and denying need a key with a principal.`)
 }
 
 func cmdStatus(gatewayURL, adminURL string, jsonOut bool) {
@@ -479,7 +497,7 @@ func cmdUsage(adminURL string) {
 }
 
 func cmdModels(gatewayURL string) {
-	apiKey := getEnv("AGENTOS_API_KEY", "agentos-test-default-001")
+	apiKey := getEnv("AGENTOS_API_KEY", defaultAPIKey)
 	req, _ := http.NewRequest("GET", gatewayURL+"/v1/models", nil)
 	req.Header.Set("X-API-Key", apiKey)
 
@@ -761,8 +779,8 @@ func cmdPending(adminURL string, jsonOut bool) {
 }
 
 func cmdApprove(adminURL, id, comment string) {
-	apiKey := getEnv("AGENTOS_API_KEY", "agentos-test-default-001")
-	body, _ := marshalJSON(map[string]string{"reviewer": "agentctl", "comment": comment})
+	apiKey := getEnv("AGENTOS_API_KEY", defaultAPIKey)
+	body, _ := marshalJSON(map[string]string{"comment": comment})
 	req, _ := http.NewRequest("POST", adminURL+"/admin/v1/approvals/"+id+"/approve", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", apiKey)
@@ -789,8 +807,8 @@ func cmdApprove(adminURL, id, comment string) {
 }
 
 func cmdDeny(adminURL, id, comment string) {
-	apiKey := getEnv("AGENTOS_API_KEY", "agentos-test-default-001")
-	body, _ := marshalJSON(map[string]string{"reviewer": "agentctl", "comment": comment})
+	apiKey := getEnv("AGENTOS_API_KEY", defaultAPIKey)
+	body, _ := marshalJSON(map[string]string{"comment": comment})
 	req, _ := http.NewRequest("POST", adminURL+"/admin/v1/approvals/"+id+"/deny", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("X-API-Key", apiKey)
