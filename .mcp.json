@@ -2,7 +2,7 @@
   "mcpServers": {
     "aegisflow": {
       "command": "bash",
-      "args": ["scripts/mcp-stdio-bridge.sh"]
+      "args": ["scripts/tooling/mcp-stdio-bridge.sh"]
     }
   }
 }

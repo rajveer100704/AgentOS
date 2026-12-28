@@ -104,8 +104,12 @@ tenants:
   - id: "starter-agent"
     name: "Starter Kit Agent"
     api_keys:
+      # The operator's key. Approving needs a principal. Scope "global" shows the data of
+      # all tenants; this setup has only one.
       - key: "starter-key-001"
         role: "admin"
+        principal: "starter-operator"
+        scope: "global"
       # MCP calls that can change something need a key bound to a principal. The agent
       # gets its own viewer key, so it cannot approve its own requests.
       - key: "starter-agent-key-001"
@@ -243,7 +247,7 @@ echo ""
 
 echo -e "${BOLD}Setting up MCP bridge...${NC}"
 
-BRIDGE_PATH="$PROJECT_ROOT/scripts/mcp-stdio-bridge.sh"
+BRIDGE_PATH="$PROJECT_ROOT/scripts/tooling/mcp-stdio-bridge.sh"
 chmod +x "$BRIDGE_PATH" 2>/dev/null || true
 
 if [ ! -f "$PROJECT_ROOT/.mcp.json" ]; then

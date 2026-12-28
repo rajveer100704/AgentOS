@@ -2,7 +2,10 @@
   "mcpServers": {
     "AgentOS": {
       "command": "bash",
-      "args": ["PATH_TO_AgentOS/scripts/mcp-stdio-bridge.sh"]
+      "args": ["PATH_TO_AgentOS/scripts/tooling/mcp-stdio-bridge.sh"],
+      "env": {
+        "AGENTOS_API_KEY": "starter-agent-key-001"
+      }
     }
   }
 }

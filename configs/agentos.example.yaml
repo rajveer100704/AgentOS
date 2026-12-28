@@ -77,8 +77,11 @@ tenants:
     api_keys:
       - key: "agentos-test-default-001"
         role: "admin"            # Structured key with explicit role
-        # principal: "alice"     # Who holds this key. Required for MCP calls that can change something.
-      - "agentos-test-default-002" # Plain string key (defaults to "viewer")
+        # principal: "alice"     # Who holds this key. Required for MCP calls that can change
+        #                        # something, and for approving or denying them.
+        # scope: "global"        # Lets the key read data of ALL tenants through the admin API.
+        #                        # The default, "tenant", applies to every role, also admin.
+      - "agentos-test-default-002" # Plain string key (role "operator", no principal)
     rate_limit:
       requests_per_minute: 60
       tokens_per_minute: 100000
@@ -195,6 +198,32 @@ transform:
 #     transform:
 #       default_system_prompt: "You are Acme Corp's AI assistant. Be professional."
 #       system_prompt_suffix: "Always mention our return policy."
+
+# MCP gateway: applies tool_policies to MCP tool calls and forwards them.
+# mcp_gateway:
+#   enabled: true
+#   port: 8082
+#   upstreams:
+#     - name: "github"
+#       url: "http://localhost:3000"
+#       tools: ["github.*"]          # Patterns of the tools this server handles
+#       # What each tool can do, by its exact name: read, write, delete, deploy, approve
+#       # or execute. The gateway never guesses this from the name. A tool that is not
+#       # listed needs a key with a principal, matches "capability" rules that block or
+#       # review, and matches none that allow.
+#       capabilities:
+#         github.list_repos: read
+#         github.create_pull_request: write
+#         github.delete_repo: delete
+
+# Evidence kept in memory. The limits apply to each tenant separately.
+# evidence:
+#   max_records: 50000
+#   max_bytes: 33554432              # 32 MiB
+#   # Every record is also appended to a file here, and old records leave memory when a
+#   # limit is reached. If this is not set, a tenant's MCP calls are REFUSED once its
+#   # limit is reached, because evidence is never dropped. Set it in production.
+#   archive_dir: "/var/lib/agentos/evidence"
 
 # Admin API settings
 admin:

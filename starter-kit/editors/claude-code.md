@@ -35,16 +35,21 @@ Claude Code reads `.mcp.json` from the project root to discover MCP servers. Cre
   "mcpServers": {
     "AgentOS": {
       "command": "bash",
-      "args": ["/absolute/path/to/AgentOS/scripts/mcp-stdio-bridge.sh"]
+      "args": ["/absolute/path/to/AgentOS/scripts/tooling/mcp-stdio-bridge.sh"],
+      "env": {
+        "AGENTOS_API_KEY": "starter-agent-key-001"
+      }
     }
   }
 }
 ```
 
+`AGENTOS_API_KEY` identifies the agent. Without it the agent is anonymous, and AgentOS refuses every call that needs review or that can change something (error `-32004`). Use a key that has a `principal` in your AgentOS config. `starter-agent-key-001` is the one that `install.sh` creates; its role is `viewer`, so the agent cannot approve its own requests. Do not put the operator's key (`starter-key-001`) here, and do not commit a real key to your repository.
+
 The path must be absolute. Find it with:
 
 ```bash
-echo "$(cd AgentOS && pwd)/scripts/mcp-stdio-bridge.sh"
+echo "$(cd AgentOS && pwd)/scripts/tooling/mcp-stdio-bridge.sh"
 ```
 
 ## 3. Verify the connection
@@ -76,13 +81,18 @@ Try these prompts to see governance in action:
 
 - Check that AgentOS is running: `curl http://localhost:8082/health`
 - Check that the path in `.mcp.json` is absolute and correct
-- Check that `scripts/mcp-stdio-bridge.sh` is executable: `chmod +x scripts/mcp-stdio-bridge.sh`
+- Check that `scripts/tooling/mcp-stdio-bridge.sh` is executable: `chmod +x scripts/tooling/mcp-stdio-bridge.sh`
 
 ### "Connection refused on port 8082"
 
 - AgentOS's MCP gateway runs on port 8082 by default
 - Verify the config has `mcp_gateway.enabled: true` and `mcp_gateway.port: 8082`
 - Check Docker port mapping includes 8082
+
+### "Tool call requires an API key bound to a principal"
+
+- Set `AGENTOS_API_KEY` in the `env` block of `.mcp.json`, as in step 2, and restart Claude Code
+- Check that the key has a `principal` in the AgentOS config
 
 ### "All my tool calls are blocked"
 

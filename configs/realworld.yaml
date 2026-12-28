@@ -12,8 +12,12 @@ tenants:
   - id: "realworld-agent"
     name: "Real-world Test Agent"
     api_keys:
+      # The operator's key. Approving needs a principal. Scope "global" shows the data of
+      # all tenants; this setup has only one.
       - key: "realworld-key-001"
         role: "admin"
+        principal: "realworld-operator"
+        scope: "global"
       # MCP calls that can change something need a key bound to a principal. The agent
       # gets its own viewer key, so it cannot approve its own requests.
       - key: "realworld-agent-key-001"
@@ -96,3 +100,14 @@ mcp_gateway:
     - name: "github-mock"
       url: "http://localhost:3000"
       tools: ["github.*"]
+      # What each tool can do, by exact name. A tool that is missing here is treated as
+      # one that could do anything.
+      capabilities:
+        github.list_repos: read
+        github.list_pull_requests: read
+        github.list_issues: read
+        github.create_branch: write
+        github.create_issue: write
+        github.create_pull_request: write
+        github.merge_pull_request: deploy
+        github.delete_repo: delete

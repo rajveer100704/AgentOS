@@ -16,7 +16,7 @@ This starter kit gets you from zero to governed agents in 15 minutes.
 
 You need one of:
 - **Docker** (recommended) -- Docker 20.10+ and Docker Compose v2
-- **Go 1.26.2+** -- if you want to build from source
+- **Go 1.26.12+** -- if you want to build from source
 - **Node.js 18+** -- only if you want to run the mock MCP server for testing
 
 ## 15-Minute Quickstart
@@ -159,6 +159,8 @@ curl -s -X POST http://localhost:8081/admin/v1/test-action \
 
 When a policy evaluates to `review`, the action is queued for human approval.
 
+The reviewer is the `principal` of the API key that makes the request. A key without a principal cannot approve or deny, and a reviewer sees only requests of its own tenant unless its key has `scope: global`.
+
 ### Listing pending approvals
 
 ```bash
@@ -172,7 +174,7 @@ curl -s http://localhost:8081/admin/v1/approvals \
 curl -s -X POST http://localhost:8081/admin/v1/approvals/{envelope_id}/approve \
   -H "Content-Type: application/json" \
   -H "X-API-Key: starter-key-001" \
-  -d '{"reviewer":"your-name","comment":"Looks good"}' | jq .
+  -d '{"comment":"Looks good"}' | jq .
 ```
 
 ### Denying an action
@@ -181,14 +183,14 @@ curl -s -X POST http://localhost:8081/admin/v1/approvals/{envelope_id}/approve \
 curl -s -X POST http://localhost:8081/admin/v1/approvals/{envelope_id}/deny \
   -H "Content-Type: application/json" \
   -H "X-API-Key: starter-key-001" \
-  -d '{"reviewer":"your-name","comment":"Too broad, scope it down"}' | jq .
+  -d '{"comment":"Too broad, scope it down"}' | jq .
 ```
 
 ### CLI alternative
 
 ```bash
-agentctl approve <envelope_id> --reviewer your-name --comment "Approved"
-agentctl deny <envelope_id> --reviewer your-name --comment "Denied"
+agentctl approve <envelope_id> --comment "Approved"
+agentctl deny <envelope_id> --comment "Denied"
 ```
 
 ---

@@ -33,8 +33,13 @@ This document outlines the architectural boundaries, system constraints, and res
 *   **Implication:** If a policy engine or an upstream dependency (like an external webhook notifier) experiences a deadlock or timeout, the request is blocked.
 *   **Mitigation:** Ensure webhook notifier timeouts are tightly bound, and enable break-glass overrides only in development environments.
 
-## 6. In-Memory Approvals and MCP Identity
-- **Constraint**: The approval queue and the evidence chain live in memory and are lost on restart. Pending requests and unused approvals must be requested again.
+## 6. Approvals, Evidence and MCP Identity
+- **Constraint**: The approval queue lives in memory. After a restart, pending requests and unused approvals must be requested again. Several gateway replicas do not share approvals, so route a client to one replica.
+- **Constraint**: An approved call whose answer is lost (timeout, broken connection) may or may not have run. AgentOS then marks the approval `indeterminate` and never repeats the call by itself. Someone has to check the upstream. The header `X-AgentOS-Approval-Id` lets an upstream recognize a repeated call.
+- **Constraint**: Without `evidence.archive_dir`, evidence is lost on restart, and once a tenant's chain is full (default 50,000 records or 32 MiB) its MCP calls are refused. With it, files grow until you move them away, and a full disk also stops MCP calls. Records are written before they are acknowledged but not synced to disk one by one, so a power failure can lose the last few.
+- **Constraint**: Evidence is redacted by parameter name and by well-known secret formats. A secret with an unusual name and format is recorded.
 - **Constraint**: The MCP gateway does not pass the caller's identity on to upstream MCP servers. An upstream sees only the gateway.
-- **Constraint**: MCP capability is inferred from the tool name. Only names such as `x.get_*` and `x.list_*` count as reads; every other tool needs a key with a `principal`.
+- **Constraint**: MCP capabilities are what the configuration declares. AgentOS does not check that a tool declared as `read` only reads.
+- **Constraint**: The gRPC gateway (`server.grpc_port`, off by default) does not authenticate callers. Do not expose it. Its evidence goes to the chain without a tenant.
+- **Constraint**: `/metrics` is open and has tenant IDs as labels. Restrict who can reach the admin port.
 - **Mitigation**: Keep long-lived approvals in the system that owns the data, and let that system authorize the change again when it is made.

@@ -12,8 +12,12 @@ tenants:
   - id: "demo-agent"
     name: "Demo Coding Agent"
     api_keys:
+      # The operator's key. Approving needs a principal. Scope "global" shows the data of
+      # all tenants; this setup has only one.
       - key: "demo-key-001"
         role: "admin"
+        principal: "demo-operator"
+        scope: "global"
       # MCP calls that can change something need a key bound to a principal. The agent
       # gets its own viewer key, so it cannot approve its own requests.
       - key: "demo-agent-key-001"
