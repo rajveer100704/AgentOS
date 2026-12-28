@@ -106,6 +106,11 @@ tenants:
     api_keys:
       - key: "starter-key-001"
         role: "admin"
+      # MCP calls that can change something need a key bound to a principal. The agent
+      # gets its own viewer key, so it cannot approve its own requests.
+      - key: "starter-agent-key-001"
+        role: "viewer"
+        principal: "starter-agent"
     rate_limit:
       requests_per_minute: 120
       tokens_per_minute: 200000
@@ -247,7 +252,10 @@ if [ ! -f "$PROJECT_ROOT/.mcp.json" ]; then
   "mcpServers": {
     "AgentOS": {
       "command": "bash",
-      "args": ["$BRIDGE_PATH"]
+      "args": ["$BRIDGE_PATH"],
+      "env": {
+        "AGENTOS_API_KEY": "starter-agent-key-001"
+      }
     }
   }
 }

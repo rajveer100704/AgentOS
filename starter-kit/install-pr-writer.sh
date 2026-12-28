@@ -120,6 +120,11 @@ tenants:
     api_keys:
       - key: "pr-writer-key-001"
         role: "admin"
+      # MCP calls that can change something need a key bound to a principal. The agent
+      # gets its own viewer key, so it cannot approve its own requests.
+      - key: "pr-writer-agent-key-001"
+        role: "viewer"
+        principal: "pr-writer-agent"
     rate_limit:
       requests_per_minute: 240
       tokens_per_minute: 400000
@@ -238,7 +243,8 @@ cat > "$PROJECT_ROOT/.mcp.json" <<JSON
       "command": "bash",
       "args": ["$BRIDGE_PATH"],
       "env": {
-        "AGENTOS_MCP_URL": "http://localhost:8082/mcp"
+        "AGENTOS_MCP_URL": "http://localhost:8082/mcp",
+        "AGENTOS_API_KEY": "pr-writer-agent-key-001"
       }
     }
   }

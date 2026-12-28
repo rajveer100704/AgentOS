@@ -3,6 +3,7 @@ package mcpgw
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -42,10 +43,36 @@ type JSONRPCError struct {
 	Message string `json:"message"`
 }
 
+// JSON-RPC error codes returned for tools/call.
+const (
+	codeUpstream         = -32000
+	codeBlocked          = -32001
+	codeApprovalRequired = -32002 // the request is in the approval queue
+	codeNoUpstream       = -32003
+	codeNoIdentity       = -32004
+	codeUnavailable      = -32005 // governance could not do its job, so nothing ran
+)
+
 // ToolCallParams represents the parameters for a tools/call request.
 type ToolCallParams struct {
-	Name      string         `json:"name"`
-	Arguments map[string]any `json:"arguments"`
+	Name      string          `json:"name"`
+	Arguments map[string]any  `json:"arguments"`
+	Meta      json.RawMessage `json:"_meta,omitempty"`
+}
+
+// identity is the caller as established by the authentication middleware. The
+// zero value is an anonymous caller.
+type identity struct {
+	tenant    string
+	principal string
+}
+
+func identityOf(r *http.Request) identity {
+	tenant := middleware.TenantFromContext(r.Context())
+	if tenant == nil {
+		return identity{}
+	}
+	return identity{tenant: tenant.ID, principal: middleware.PrincipalFromContext(r.Context())}
 }
 
 // UpstreamConfig configures an upstream MCP server.
@@ -118,7 +145,8 @@ func (g *Gateway) handleDirectMessage(w http.ResponseWriter, r *http.Request) {
 
 	switch req.Method {
 	case "tools/call":
-		g.handleToolCall(w, &req)
+		// The header only narrows what an approval matches; it never identifies the caller.
+		g.writeResponse(w, g.processToolCall(identityOf(r), "direct:"+r.Header.Get("Mcp-Session-Id"), &req))
 	case "tools/list":
 		g.handleToolsList(w, &req)
 	case "initialize":
@@ -140,7 +168,7 @@ func (g *Gateway) handleSSE(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	session := g.sse.CreateSession()
+	session := g.sse.createSession(identityOf(r))
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -172,7 +200,8 @@ func (g *Gateway) handleSSE(w http.ResponseWriter, r *http.Request) {
 // response through the corresponding SSE stream.
 func (g *Gateway) handleSessionMessage(w http.ResponseWriter, r *http.Request, sessionID string) {
 	session := g.sse.GetSession(sessionID)
-	if session == nil {
+	// A session belongs to whoever opened it. Someone else's looks nonexistent.
+	if session == nil || session.owner != identityOf(r) {
 		http.Error(w, "session not found", http.StatusNotFound)
 		return
 	}
@@ -202,7 +231,7 @@ func (g *Gateway) processSessionRequest(session *SSESession, req *JSONRPCRequest
 		// Silent acknowledgement – nothing to send back.
 		return
 	case "tools/call":
-		resp = g.processToolCall(req)
+		resp = g.processToolCall(session.owner, "sse:"+session.ID, req)
 	case "tools/list":
 		resp = g.processToolsList(req)
 	default:
@@ -247,68 +276,119 @@ func formatUpstreamError(toolName string, upstream *UpstreamConfig, err error) s
 	)
 }
 
-// processToolCall evaluates a tools/call request and returns the response
-// (used by SSE path; the direct path still calls handleToolCall).
-func (g *Gateway) processToolCall(req *JSONRPCRequest) JSONRPCResponse {
+// parseToolCall decodes tools/call parameters. Numbers keep their exact text, so
+// that two different large integers never look alike to policy or approval.
+func parseToolCall(raw json.RawMessage) (ToolCallParams, error) {
 	var params ToolCallParams
-	if err := json.Unmarshal(req.Params, &params); err != nil {
-		return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32602, Message: "invalid params"}}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber()
+	if err := dec.Decode(&params); err != nil {
+		return params, err
+	}
+	if params.Name == "" {
+		return params, errors.New("tool name is required")
+	}
+	if params.Arguments == nil {
+		params.Arguments = map[string]any{}
+	}
+	return params, nil
+}
+
+// processToolCall applies policy, identity and approval to one tools/call. The
+// direct and SSE transports both use it, so they cannot diverge.
+func (g *Gateway) processToolCall(caller identity, sessionID string, req *JSONRPCRequest) JSONRPCResponse {
+	fail := func(code int, message string) JSONRPCResponse {
+		return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: code, Message: message}}
 	}
 
+	params, err := parseToolCall(req.Params)
+	if err != nil {
+		return fail(-32602, "invalid params")
+	}
+
+	actor := envelope.ActorInfo{Type: "agent", ID: caller.principal, SessionID: sessionID, TenantID: caller.tenant}
 	env := envelope.NewEnvelope(
-		envelope.ActorInfo{Type: "agent", ID: "mcp-client"},
+		actor,
 		"mcp-session",
 		envelope.ProtocolMCP,
 		params.Name,
-		params.Name,
+		params.Name, // use tool name as target
 		inferCapability(params.Name),
 	)
 	env.Parameters = params.Arguments
 
 	decision := g.policyEngine.Evaluate(env)
 	env.PolicyDecision = decision
-	middleware.RecordPolicyDecision(string(decision), string(env.Protocol))
-	if g.evidence != nil {
-		g.evidence.Record(env)
+
+	// Anything that is reviewed, or that may change something, needs a caller we can name.
+	mayWrite := env.RequestedCapability != envelope.CapRead
+	unidentified := !env.HasIdentity() && decision != envelope.DecisionBlock &&
+		(decision == envelope.DecisionReview || mayWrite)
+	if unidentified {
+		env.PolicyDecision = envelope.DecisionBlock
+		env.Justification = "refused: " + envelope.ErrNoIdentity.Error()
 	}
 
-	switch decision {
-	case envelope.DecisionBlock:
-		log.Printf("[mcpgw] BLOCKED tool call: %s", params.Name)
-		return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32001, Message: "tool call blocked by policy: " + params.Name}}
-	case envelope.DecisionReview:
-		// Check if this tool was already approved
-		if g.approvals != nil && g.approvals.IsApprovedForTool(params.Name) {
-			log.Printf("[mcpgw] PREVIOUSLY APPROVED tool call: %s", params.Name)
-			upstream := g.findUpstream(params.Name)
-			if upstream == nil {
-				return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32003, Message: "no upstream configured for tool: " + params.Name}}
-			}
-			resp, err := g.proxyToUpstream(upstream, req)
-			if err != nil {
-				return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32000, Message: formatUpstreamError(params.Name, upstream, err)}}
-			}
-			return *resp
+	// Use the approval before recording, so the evidence shows why the call went ahead.
+	approved := false
+	if decision == envelope.DecisionReview && !unidentified && g.approvals != nil {
+		if item, err := g.approvals.Consume(env); err == nil {
+			approved = true
+			env.Justification = "approval " + item.ID + " by " + item.Reviewer
 		}
-		log.Printf("[mcpgw] REVIEW REQUIRED for tool call: %s", params.Name)
-		if g.approvals != nil {
-			g.approvals.Submit(env)
-		}
-		return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32002, Message: "tool call requires approval: " + params.Name}}
-	case envelope.DecisionAllow:
-		log.Printf("[mcpgw] ALLOWED tool call: %s", params.Name)
-		upstream := g.findUpstream(params.Name)
-		if upstream == nil {
-			return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32003, Message: "no upstream configured for tool: " + params.Name}}
-		}
-		resp, err := g.proxyToUpstream(upstream, req)
-		if err != nil {
-			return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32000, Message: formatUpstreamError(params.Name, upstream, err)}}
-		}
-		return *resp
-	default:
-		return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Error: &JSONRPCError{Code: -32001, Message: "unknown policy decision"}}
 	}
+
+	middleware.RecordPolicyDecision(string(env.PolicyDecision), string(env.Protocol))
+	if g.evidence != nil {
+		if _, err := g.evidence.Record(env); err != nil {
+			return fail(codeUnavailable, "evidence could not be recorded; the tool was not called: "+params.Name)
+		}
+	}
+
+	switch {
+	case unidentified:
+		log.Printf("[mcpgw] REFUSED unattributed tool call: %s", params.Name)
+		return fail(codeNoIdentity, "tool call requires an API key bound to a principal: "+params.Name)
+	case decision == envelope.DecisionBlock:
+		log.Printf("[mcpgw] BLOCKED tool call: %s", params.Name)
+		return fail(codeBlocked, "tool call blocked by policy: "+params.Name)
+	case decision == envelope.DecisionReview && !approved:
+		if g.approvals == nil {
+			return fail(codeUnavailable, "tool call requires approval, but approvals are not enabled: "+params.Name)
+		}
+		id, err := g.approvals.SubmitOnce(env)
+		if err != nil {
+			log.Printf("[mcpgw] approval request for %s was not queued: %v", params.Name, err)
+			return fail(codeUnavailable, "tool call requires approval, but the request was not queued ("+err.Error()+"): "+params.Name)
+		}
+		log.Printf("[mcpgw] REVIEW REQUIRED for tool call: %s (approval %s)", params.Name, id)
+		return fail(codeApprovalRequired, "tool call requires approval: "+params.Name+" (approval "+id+")")
+	case decision == envelope.DecisionReview:
+		log.Printf("[mcpgw] APPROVED tool call: %s", params.Name)
+	case decision == envelope.DecisionAllow:
+		log.Printf("[mcpgw] ALLOWED tool call: %s", params.Name)
+	default:
+		return fail(codeBlocked, "unknown policy decision")
+	}
+
+	upstream := g.findUpstream(params.Name)
+	if upstream == nil {
+		return fail(codeNoUpstream, "no upstream configured for tool: "+params.Name)
+	}
+	if approved {
+		params.Meta = nil // it was not part of what the reviewer saw
+	}
+	// Forward what was evaluated, not the original bytes: with duplicate or
+	// differently cased keys the upstream could read another tool or argument.
+	forwarded, err := json.Marshal(params)
+	if err != nil {
+		return fail(-32602, "invalid params")
+	}
+	resp, err := g.proxyToUpstream(upstream, &JSONRPCRequest{JSONRPC: "2.0", ID: req.ID, Method: "tools/call", Params: forwarded})
+	if err != nil {
+		return fail(codeUpstream, formatUpstreamError(params.Name, upstream, err))
+	}
+	return *resp
 }
 
 // processToolsList evaluates a tools/list request and returns the response.
@@ -320,88 +400,6 @@ func (g *Gateway) processToolsList(req *JSONRPCRequest) JSONRPCResponse {
 		}
 	}
 	return JSONRPCResponse{JSONRPC: "2.0", ID: req.ID, Result: json.RawMessage(`{"tools":[]}`)}
-}
-
-func (g *Gateway) handleToolCall(w http.ResponseWriter, req *JSONRPCRequest) {
-	var params ToolCallParams
-	if err := json.Unmarshal(req.Params, &params); err != nil {
-		g.writeError(w, req.ID, -32602, "invalid params")
-		return
-	}
-
-	// Build ActionEnvelope
-	env := envelope.NewEnvelope(
-		envelope.ActorInfo{Type: "agent", ID: "mcp-client"},
-		"mcp-session",
-		envelope.ProtocolMCP,
-		params.Name,
-		params.Name, // use tool name as target
-		inferCapability(params.Name),
-	)
-	env.Parameters = params.Arguments
-
-	// Evaluate policy
-	decision := g.policyEngine.Evaluate(env)
-	env.PolicyDecision = decision
-	middleware.RecordPolicyDecision(string(decision), string(env.Protocol))
-
-	// Record in evidence chain
-	if g.evidence != nil {
-		g.evidence.Record(env)
-	}
-
-	switch decision {
-	case envelope.DecisionBlock:
-		log.Printf("[mcpgw] BLOCKED tool call: %s", params.Name)
-		g.writeError(w, req.ID, -32001, "tool call blocked by policy: "+params.Name)
-		return
-
-	case envelope.DecisionReview:
-		// Check if this tool was already approved
-		if g.approvals != nil && g.approvals.IsApprovedForTool(params.Name) {
-			log.Printf("[mcpgw] PREVIOUSLY APPROVED tool call: %s", params.Name)
-			upstream := g.findUpstream(params.Name)
-			if upstream == nil {
-				g.writeError(w, req.ID, -32003, "no upstream configured for tool: "+params.Name)
-				return
-			}
-			resp, err := g.proxyToUpstream(upstream, req)
-			if err != nil {
-				g.writeError(w, req.ID, -32000, formatUpstreamError(params.Name, upstream, err))
-				return
-			}
-			w.Header().Set("Content-Type", "application/json")
-			json.NewEncoder(w).Encode(resp)
-			return
-		}
-		log.Printf("[mcpgw] REVIEW REQUIRED for tool call: %s", params.Name)
-		if g.approvals != nil {
-			g.approvals.Submit(env)
-		}
-		g.writeError(w, req.ID, -32002, "tool call requires approval: "+params.Name)
-		return
-
-	case envelope.DecisionAllow:
-		log.Printf("[mcpgw] ALLOWED tool call: %s", params.Name)
-		upstream := g.findUpstream(params.Name)
-		if upstream == nil {
-			g.writeError(w, req.ID, -32003, "no upstream configured for tool: "+params.Name)
-			return
-		}
-
-		resp, err := g.proxyToUpstream(upstream, req)
-		if err != nil {
-			g.writeError(w, req.ID, -32000, formatUpstreamError(params.Name, upstream, err))
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(resp)
-		return
-
-	default:
-		g.writeError(w, req.ID, -32001, "unknown policy decision")
-	}
 }
 
 func (g *Gateway) handleToolsList(w http.ResponseWriter, req *JSONRPCRequest) {
@@ -453,6 +451,11 @@ func (g *Gateway) proxyToUpstream(upstream *UpstreamConfig, req *JSONRPCRequest)
 		return nil, err
 	}
 	return &rpcResp, nil
+}
+
+func (g *Gateway) writeResponse(w http.ResponseWriter, resp JSONRPCResponse) {
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(resp)
 }
 
 func (g *Gateway) writeError(w http.ResponseWriter, id json.RawMessage, code int, message string) {

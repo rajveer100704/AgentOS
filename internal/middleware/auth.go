@@ -14,6 +14,7 @@ type contextKey string
 
 const TenantContextKey contextKey = "tenant"
 const RoleContextKey contextKey = "role"
+const PrincipalContextKey contextKey = "principal"
 
 func TenantFromContext(ctx context.Context) *config.TenantConfig {
 	t, _ := ctx.Value(TenantContextKey).(*config.TenantConfig)
@@ -23,6 +24,19 @@ func TenantFromContext(ctx context.Context) *config.TenantConfig {
 func RoleFromContext(ctx context.Context) string {
 	role, _ := ctx.Value(RoleContextKey).(string)
 	return role
+}
+
+// PrincipalFromContext returns the principal bound to the caller's API key, or ""
+// if the caller is anonymous or its key names no principal.
+func PrincipalFromContext(ctx context.Context) string {
+	principal, _ := ctx.Value(PrincipalContextKey).(string)
+	return principal
+}
+
+func withMatch(ctx context.Context, match *config.TenantMatch) context.Context {
+	ctx = context.WithValue(ctx, TenantContextKey, match.Tenant)
+	ctx = context.WithValue(ctx, RoleContextKey, match.Role)
+	return context.WithValue(ctx, PrincipalContextKey, match.Principal)
 }
 
 func Auth(cfg *config.Config) func(http.Handler) http.Handler {
@@ -50,9 +64,7 @@ func Auth(cfg *config.Config) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), TenantContextKey, match.Tenant)
-			ctx = context.WithValue(ctx, RoleContextKey, match.Role)
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(w, r.WithContext(withMatch(r.Context(), match)))
 		})
 	}
 }
@@ -76,9 +88,24 @@ func SoftAuth(cfg *config.Config) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), TenantContextKey, match.Tenant)
-			ctx = context.WithValue(ctx, RoleContextKey, match.Role)
-			next.ServeHTTP(w, r.WithContext(ctx))
+			next.ServeHTTP(w, r.WithContext(withMatch(r.Context(), match)))
+		})
+	}
+}
+
+// OptionalAuth identifies callers that send an API key and lets callers without
+// one continue anonymously. Unlike SoftAuth it rejects an invalid key, so a
+// mistyped or revoked key never silently becomes an anonymous session.
+func OptionalAuth(cfg *config.Config) func(http.Handler) http.Handler {
+	auth := Auth(cfg)
+	return func(next http.Handler) http.Handler {
+		authenticated := auth(next)
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if extractAPIKey(r) == "" {
+				next.ServeHTTP(w, r)
+				return
+			}
+			authenticated.ServeHTTP(w, r)
 		})
 	}
 }

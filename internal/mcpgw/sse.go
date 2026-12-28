@@ -21,6 +21,7 @@ type SSESession struct {
 	Events  chan SSEEvent
 	Done    chan struct{}
 	Created time.Time
+	owner   identity // only this caller may post to the session
 }
 
 // SSEManager manages active SSE sessions.
@@ -38,12 +39,17 @@ func NewSSEManager() *SSEManager {
 
 // CreateSession creates a new SSE session with a random ID.
 func (m *SSEManager) CreateSession() *SSESession {
+	return m.createSession(identity{})
+}
+
+func (m *SSEManager) createSession(owner identity) *SSESession {
 	id := generateSessionID()
 	s := &SSESession{
 		ID:      id,
 		Events:  make(chan SSEEvent, 64),
 		Done:    make(chan struct{}),
 		Created: time.Now(),
+		owner:   owner,
 	}
 	m.mu.Lock()
 	m.sessions[id] = s

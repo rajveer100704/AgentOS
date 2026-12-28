@@ -32,3 +32,9 @@ This document outlines the architectural boundaries, system constraints, and res
 *   **Constraint:** In governance mode, the platform defaults to **fail-closed**.
 *   **Implication:** If a policy engine or an upstream dependency (like an external webhook notifier) experiences a deadlock or timeout, the request is blocked.
 *   **Mitigation:** Ensure webhook notifier timeouts are tightly bound, and enable break-glass overrides only in development environments.
+
+## 6. In-Memory Approvals and MCP Identity
+- **Constraint**: The approval queue and the evidence chain live in memory and are lost on restart. Pending requests and unused approvals must be requested again.
+- **Constraint**: The MCP gateway does not pass the caller's identity on to upstream MCP servers. An upstream sees only the gateway.
+- **Constraint**: MCP capability is inferred from the tool name. Only names such as `x.get_*` and `x.list_*` count as reads; every other tool needs a key with a `principal`.
+- **Mitigation**: Keep long-lived approvals in the system that owns the data, and let that system authorize the change again when it is made.

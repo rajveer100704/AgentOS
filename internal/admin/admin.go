@@ -907,6 +907,18 @@ func (s *Server) handleApprovalGet(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(item)
 }
 
+// reviewerName prefers the authenticated principal over the name in the request
+// body, which the caller can set to anything.
+func reviewerName(r *http.Request, claimed string) string {
+	if principal := middleware.PrincipalFromContext(r.Context()); principal != "" {
+		return principal
+	}
+	if claimed != "" {
+		return claimed
+	}
+	return "admin"
+}
+
 func (s *Server) handleApprovalApprove(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 	if s.approvalProvider == nil {
@@ -918,9 +930,7 @@ func (s *Server) handleApprovalApprove(w http.ResponseWriter, r *http.Request) {
 		Comment  string `json:"comment"`
 	}
 	json.NewDecoder(r.Body).Decode(&body)
-	if body.Reviewer == "" {
-		body.Reviewer = "admin"
-	}
+	body.Reviewer = reviewerName(r, body.Reviewer)
 	item, err := s.approvalProvider.Approve(id, body.Reviewer, body.Comment)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -941,9 +951,7 @@ func (s *Server) handleApprovalDeny(w http.ResponseWriter, r *http.Request) {
 		Comment  string `json:"comment"`
 	}
 	json.NewDecoder(r.Body).Decode(&body)
-	if body.Reviewer == "" {
-		body.Reviewer = "admin"
-	}
+	body.Reviewer = reviewerName(r, body.Reviewer)
 	item, err := s.approvalProvider.Deny(id, body.Reviewer, body.Comment)
 	if err != nil {
 		writeAPIError(w, http.StatusBadRequest, "invalid_request", err.Error())
@@ -1031,8 +1039,12 @@ func (s *Server) handleTestAction(w http.ResponseWriter, r *http.Request) {
 	case envelope.DecisionReview:
 		resp.Message = "Action requires human review"
 		if s.approvalProvider != nil {
-			s.approvalProvider.Submit(env)
-			resp.ApprovalID = env.ID
+			id, err := s.approvalProvider.Submit(env)
+			if err != nil {
+				writeAPIError(w, http.StatusServiceUnavailable, "approval_unavailable", "action requires review but was not queued: "+err.Error())
+				return
+			}
+			resp.ApprovalID = id
 		}
 	case envelope.DecisionBlock:
 		resp.Message = "Action is blocked by policy"

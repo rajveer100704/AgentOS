@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/saivedant169/AegisFlow/internal/approval"
 	"github.com/saivedant169/AegisFlow/internal/toolpolicy"
 )
 
@@ -98,7 +99,7 @@ func TestToolCallReview(t *testing.T) {
 		{Protocol: "mcp", Tool: "github.create_pr", Decision: "review"},
 	}, "block")
 
-	gw := NewGateway(engine, nil, nil, nil)
+	gw := NewGateway(engine, nil, approval.NewQueue(10), nil)
 
 	reqBody := JSONRPCRequest{
 		JSONRPC: "2.0",
@@ -115,7 +116,7 @@ func TestToolCallReview(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 
-	gw.ServeHTTP(rec, req)
+	gw.ServeHTTP(rec, as(req, "tenant-a", "alice"))
 
 	var resp JSONRPCResponse
 	json.NewDecoder(rec.Body).Decode(&resp)
@@ -226,7 +227,7 @@ func TestToolCallNoUpstream(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	rec := httptest.NewRecorder()
 
-	gw.ServeHTTP(rec, req)
+	gw.ServeHTTP(rec, as(req, "tenant-a", "alice"))
 
 	var resp JSONRPCResponse
 	json.NewDecoder(rec.Body).Decode(&resp)

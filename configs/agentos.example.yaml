@@ -77,6 +77,7 @@ tenants:
     api_keys:
       - key: "agentos-test-default-001"
         role: "admin"            # Structured key with explicit role
+        # principal: "alice"     # Who holds this key. Required for MCP calls that can change something.
       - "agentos-test-default-002" # Plain string key (defaults to "viewer")
     rate_limit:
       requests_per_minute: 60

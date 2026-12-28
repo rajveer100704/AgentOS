@@ -811,11 +811,11 @@ func main() {
 			}
 			toolPolicyEngine = toolpolicy.NewEngine(rules, cfg.ToolPolicies.DefaultDecision)
 		}
-		mcpGateway := mcpgw.NewGateway(toolPolicyEngine, nil, approvalQueue, upstreams)
+		mcpGateway := mcpgw.NewGateway(toolPolicyEngine, evidenceChain, approvalQueue, upstreams)
 		mcpAddr := fmt.Sprintf("%s:%d", cfg.Server.Host, cfg.MCPGateway.Port)
 		mcpSrv := &http.Server{
 			Addr:         mcpAddr,
-			Handler:      mcpGateway,
+			Handler:      middleware.OptionalAuth(cfg)(mcpGateway),
 			ReadTimeout:  cfg.Server.ReadTimeout,
 			WriteTimeout: cfg.Server.WriteTimeout,
 		}

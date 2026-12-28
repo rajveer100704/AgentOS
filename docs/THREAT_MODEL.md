@@ -165,6 +165,7 @@ Extensions run within AgentOS's process. WASM plugins execute in a sandboxed run
 - Evidence chain ordering detects duplicate or out-of-order actions
 - Credential issuance is bound to specific action ID and session
 - Short-lived credentials expire after task completion
+- An MCP approval matches one exact action fingerprint, is used up atomically and expires
 
 **Residual risk:** Replay within the TTL window. Mitigated by short TTLs and action-specific binding.
 

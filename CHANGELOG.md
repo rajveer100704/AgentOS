@@ -4,6 +4,28 @@ All notable changes to AgentOS will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project loosely follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html) while it is pre-1.0.
 
+## [Unreleased]
+
+### Security
+
+- **An MCP approval now authorizes one exact call, once.** Previously, any past approval for a tool name let every later call to that tool through, whatever its arguments, caller or age. Approvals are now bound to a fingerprint of the tenant, principal, session, task, protocol, tool, target, capability, resource and arguments. They are used up atomically and expire with the request. `Queue.IsApprovedForTool` is replaced by `Queue.Consume`.
+- **MCP calls that can change something need an attributable caller.** The MCP gateway now authenticates API keys, and refuses reviewed and non-read calls unless the key names a `principal` (error `-32004`). Anonymous reads that policy allows still work; an invalid key gets a 401.
+- The MCP gateway forwards the call it evaluated instead of the original bytes. Duplicate or differently cased JSON keys could show policy one tool and the upstream another.
+- MCP tool calls are recorded in the evidence chain. The chain existed but was not connected to the gateway.
+- An SSE session accepts messages only from the caller that opened it.
+- A reviewer cannot approve its own action, and a reviewer's authenticated principal overrides the name in the request body.
+
+### Fixed
+
+- If an approval request cannot be queued, the caller is told so (error `-32005`, or HTTP 503 from `test-action`) instead of being told that approval is pending.
+- Retrying a call while its approval is pending no longer queues another request.
+
+### Upgrading
+
+- Add `principal: "<name>"` to the API key of each MCP client that writes, and send the key as `X-API-Key`. The stdio bridge reads it from `AGENTOS_API_KEY`. Give reviewers a different key.
+- An approval is used up when the call is forwarded, even if the upstream then fails, because the gateway cannot know whether the change happened.
+- Over SSE, an approval is valid only in the session that asked for it. Over direct HTTP, a client may send a stable `Mcp-Session-Id` header to narrow its approvals to a session.
+
 ## [0.8.0] - 2026-06-03
 
 Runtime-governance identity, an Anthropic-native gateway path, and operator DX. This release lets Claude Code and the Anthropic SDK route through AgentOS so their prompts are governed and audited before they reach a provider, surfaces policy decisions in Prometheus, adds a data-explorer policy pack, and sharpens the CLI and docs.

@@ -590,6 +590,10 @@ type APIKeyEntry struct {
 	Key    string `json:"key"     yaml:"key"`
 	KeyEnv string `json:"key_env" yaml:"key_env"`
 	Role   string `json:"role"    yaml:"role"`
+	// Principal names the one person or agent that holds this key. MCP calls that
+	// may change something are refused without it, because a key without a
+	// principal cannot be attributed.
+	Principal string `json:"principal,omitempty" yaml:"principal"`
 }
 
 // UnmarshalYAML handles both plain string ("key-value") and object ({key: "x", role: "admin"}) formats.
@@ -612,6 +616,8 @@ func (e *APIKeyEntry) UnmarshalYAML(value *yaml.Node) error {
 			e.KeyEnv = val
 		case "role":
 			e.Role = val
+		case "principal":
+			e.Principal = strings.TrimSpace(val)
 		}
 	}
 	if e.Role == "" {
@@ -631,8 +637,9 @@ func (e APIKeyEntry) resolvedKey() string {
 }
 
 type TenantMatch struct {
-	Tenant *TenantConfig
-	Role   string
+	Tenant    *TenantConfig
+	Role      string
+	Principal string // empty if the key is not bound to a principal
 }
 
 type TenantConfig struct {
@@ -1004,8 +1011,9 @@ func (c *Config) FindTenantByAPIKey(apiKey string) *TenantMatch {
 			keyHash := sha256.Sum256([]byte(key))
 			if subtle.ConstantTimeCompare(inputHash[:], keyHash[:]) == 1 {
 				match = &TenantMatch{
-					Tenant: &c.Tenants[i],
-					Role:   entry.Role,
+					Tenant:    &c.Tenants[i],
+					Role:      entry.Role,
+					Principal: entry.Principal,
 				}
 			}
 		}

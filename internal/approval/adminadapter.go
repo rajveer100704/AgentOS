@@ -1,6 +1,10 @@
 package approval
 
-import "github.com/saivedant169/AegisFlow/internal/envelope"
+import (
+	"fmt"
+
+	"github.com/saivedant169/AegisFlow/internal/envelope"
+)
 
 // AdminAdapter bridges the Queue to the admin API.
 type AdminAdapter struct {
@@ -34,7 +38,7 @@ func (a *AdminAdapter) Deny(id, reviewer, comment string) (interface{}, error) {
 func (a *AdminAdapter) Submit(env interface{}) (string, error) {
 	e, ok := env.(*envelope.ActionEnvelope)
 	if !ok {
-		return "", nil
+		return "", fmt.Errorf("cannot submit a %T for approval", env)
 	}
 	return a.queue.Submit(e)
 }
