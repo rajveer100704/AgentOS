@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -937,6 +937,17 @@
     <span class="md-ellipsis">
       
         5. Single Binary Fail-Closed Policy
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-approvals-evidence-and-mcp-identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Approvals, Evidence and MCP Identity
       
     </span>
   </a>
@@ -2110,6 +2121,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#6-approvals-evidence-and-mcp-identity" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Approvals, Evidence and MCP Identity
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -2166,6 +2188,18 @@
 <li><strong>Implication:</strong> If a policy engine or an upstream dependency (like an external webhook notifier) experiences a deadlock or timeout, the request is blocked.</li>
 <li><strong>Mitigation:</strong> Ensure webhook notifier timeouts are tightly bound, and enable break-glass overrides only in development environments.</li>
 </ul>
+<h2 id="6-approvals-evidence-and-mcp-identity">6. Approvals, Evidence and MCP Identity</h2>
+<ul>
+<li><strong>Constraint</strong>: The approval queue lives in memory. After a restart, pending requests and unused approvals must be requested again. Several gateway replicas do not share approvals, so route a client to one replica.</li>
+<li><strong>Constraint</strong>: An approved call whose answer is lost (timeout, broken connection) may or may not have run. AgentOS then marks the approval <code>indeterminate</code> and never repeats the call by itself. Someone has to check the upstream. The header <code>X-AgentOS-Approval-Id</code> lets an upstream recognize a repeated call.</li>
+<li><strong>Constraint</strong>: Without <code>evidence.archive_dir</code>, evidence is lost on restart, and once a tenant's chain is full (default 50,000 records or 32 MiB) its MCP calls are refused. With it, files grow until you move them away, and a full disk also stops MCP calls. Records are written before they are acknowledged but not synced to disk one by one, so a power failure can lose the last few.</li>
+<li><strong>Constraint</strong>: Evidence is redacted by parameter name and by well-known secret formats. A secret with an unusual name and format is recorded.</li>
+<li><strong>Constraint</strong>: The MCP gateway does not pass the caller's identity on to upstream MCP servers. An upstream sees only the gateway.</li>
+<li><strong>Constraint</strong>: MCP capabilities are what the configuration declares. AgentOS does not check that a tool declared as <code>read</code> only reads.</li>
+<li><strong>Constraint</strong>: The gRPC gateway (<code>server.grpc_port</code>, off by default) does not authenticate callers. Do not expose it. Its evidence goes to the chain without a tenant.</li>
+<li><strong>Constraint</strong>: <code>/metrics</code> is open and has tenant IDs as labels. Restrict who can reach the admin port.</li>
+<li><strong>Mitigation</strong>: Keep long-lived approvals in the system that owns the data, and let that system authorize the change again when it is made.</li>
+</ul>
 
 
 
@@ -2221,10 +2255,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>

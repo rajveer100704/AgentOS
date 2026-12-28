@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../assets/images/favicon.png">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.6">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -31,10 +31,10 @@
       
     
     
-      <link rel="stylesheet" href="../assets/stylesheets/main.484c7ddc.min.css">
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -53,7 +53,7 @@
       
     
     
-    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -1227,6 +1227,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Admin API (port 8081)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-may-read-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who may read what
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approval-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approval states
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2039,6 +2078,45 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Admin API (port 8081)">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#who-may-read-what" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who may read what
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#approval-states" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Approval states
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#endpoints" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Endpoints
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
     </ul>
@@ -2100,6 +2178,71 @@
 </table>
 <hr />
 <h2 id="admin-api-port-8081">Admin API (port 8081)</h2>
+<h3 id="who-may-read-what">Who may read what</h3>
+<p>Send an API key as <code>X-API-Key: &lt;key&gt;</code> or <code>Authorization: Bearer &lt;key&gt;</code>. The scheme is not case-sensitive.</p>
+<table>
+<thead>
+<tr>
+<th>Data</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Server setup: <code>health</code>, <code>metrics</code>, <code>providers</code>, <code>policies</code>, <code>cache</code>, <code>rollouts</code>, <code>supply-chain</code>, <code>policy-versions</code>, <code>simulate</code>, <code>whoami</code></td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><code>usage</code>, <code>tenants</code>, <code>requests</code>, <code>violations</code>, <code>analytics</code>, <code>alerts</code>, <code>budgets</code>, <code>cost-recommendations</code>, <code>test-action</code>, <code>graphql</code></td>
+<td>any role; covers the key's tenant</td>
+</tr>
+<tr>
+<td><code>approvals</code>, <code>evidence</code>, <code>audit</code></td>
+<td>role <code>operator</code>; covers the key's tenant</td>
+</tr>
+<tr>
+<td><code>credentials</code>, <code>tickets</code>, <code>manifests</code>, <code>traces</code>, <code>edge/metrics</code>, <code>sessions/{id}/risk</code>, <code>actions/{id}/why</code>, <code>resilience/backups</code>, <code>federation/planes</code></td>
+<td>role <code>operator</code> and a key with <code>scope: global</code>, because this data does not say which tenant it belongs to. The same goes for revoking credentials and tickets and for rolling back the policy</td>
+</tr>
+</tbody>
+</table>
+<p>A key with <code>scope: global</code> covers all tenants everywhere. No role implies it. An object of another tenant gives the same 404 as one that does not exist.</p>
+<p>To approve or deny, the key also needs a <code>principal</code>, which is recorded as the reviewer. A <code>reviewer</code> in the request body is ignored.</p>
+<p>An evidence session holds one tenant's records: <code>agentos-main.&lt;tenant&gt;</code>. Actions without a tenant are in <code>agentos-main</code>. An export has the records that are in memory; <code>archived_records</code> says how many older ones are only in the archive file, and <code>agentctl verify --file &lt;archive&gt;</code> checks that file.</p>
+<h3 id="approval-states">Approval states</h3>
+<p><code>pending</code> → <code>approved</code> → <code>reserved</code> → <code>consumed</code>. A request can also end as <code>denied</code> or <code>expired</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What happens to an approved call</th>
+<th>Approval</th>
+<th>Error code</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The upstream answers, with a result or an error</td>
+<td><code>consumed</code></td>
+<td>the upstream's</td>
+</tr>
+<tr>
+<td>It was not sent: no upstream, no connection, evidence not recorded</td>
+<td>back to <code>approved</code></td>
+<td><code>-32003</code>, <code>-32000</code>, <code>-32005</code></td>
+</tr>
+<tr>
+<td>It was sent, but the answer is lost or unreadable</td>
+<td><code>indeterminate</code>, which is final</td>
+<td><code>-32007</code></td>
+</tr>
+<tr>
+<td>The same call arrives while the first one is running</td>
+<td>unchanged</td>
+<td><code>-32006</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="endpoints">Endpoints</h3>
 <table>
 <thead>
 <tr>
@@ -2341,10 +2484,10 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expand", "navigation.top", "search.suggest", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
     
     
-      <script src="../assets/javascripts/bundle.79ae519e.min.js"></script>
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
     
   </body>
